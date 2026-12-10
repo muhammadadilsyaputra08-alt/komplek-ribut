@@ -77,7 +77,8 @@ function startMatch(cfg) {
   sound.music('bgm_battle'); screen = 'game';
   for (const r of ['hp1', 'hp2']) ;
 }
-function hideAll() { ui.innerHTML = ''; hudEl.innerHTML = ''; touchEl.innerHTML = ''; pads = null; }
+function hideAll() { ui.innerHTML = ''; hudEl.innerHTML = ''; touchEl.innerHTML = ''; touchEl.style.display = ''; pads = null; }
+function clearHeld() { for (const t of input.touch) for (const k in t) t[k] = 0; input.codes.clear(); touchEl.querySelectorAll('.tb.on').forEach(b => b.classList.remove('on')); touchEl.querySelectorAll('.knob').forEach(k => k.style.transform = ''); }
 function endMatchToMenu() { hideAll(); S = demo = null; startDemo(); sound.music('bgm_menu'); }
 
 function buildHud(s) {
@@ -125,7 +126,7 @@ function loop(t) {
   arena.shake = settings.shake ? M.shakeAmt * 1.4 : 0; M.shakeAmt *= .9; gfx.shake = Math.max(gfx.shake, arena.shake * 4) * 1;
   const k = 1 - Math.pow(.0008, dt); arena.camX += (tx - arena.camX) * k; arena.dist += (td - (arena.dist)) * k;
   arena.camera(arena.camX, arena.dist); arena.update(dt); arena.render();
-  gfx.draw(M, dt, {});
+  gfx.draw(M, s.paused ? 0 : dt, {}, s.paused);
   if (!s.demo) updateHud(s);
   if (M.phase === 'matchEnd' && !s.finished && !s.demo) { s.endT += dt; if (s.endT > 1.2) { s.finished = true; onMatchEnd(s); } }
 }
@@ -167,8 +168,8 @@ function togglePause() {
       <div class="sr" style="border:0"><span>Tampilkan hitbox</span><div class="sw ${gfx.showBoxes ? 'on' : ''}" data-act="boxes"></div></div><button class="btn sm ghost" data-act="resetpos">Reset posisi & HP</button>` : ''}
       <button class="btn ghost" data-act="moves">Daftar Jurus</button><button class="btn ghost" data-act="settings-p">Pengaturan</button>
       <button class="btn" data-act="restart">Ulangi</button><button class="btn red" data-act="quit">Keluar ke Menu</button></div></div>`;
-    sound.duck(true); touchEl.style.display = 'none';
-  } else { ui.innerHTML = ''; sound.duck(false); touchEl.style.display = ''; }
+    sound.duck(true); clearHeld(); touchEl.style.display = 'none';
+  } else { ui.innerHTML = ''; sound.duck(false); clearHeld(); touchEl.style.display = ''; }
 }
 
 /* ───────────────── LAYAR ───────────────── */
@@ -296,7 +297,7 @@ function tourPlay() {
 }
 
 /* ───────────────── EVENT UI (delegasi) ───────────────── */
-ui.addEventListener('click', e => {
+const onAct = e => {
   const b = e.target.closest('[data-act]'); if (!b) return; const act = b.dataset.act; sound.init(); sound.play(act === 'back' || act === 'resume' ? 'ui_back' : 'ui_ok', { vol: .7 });
   switch (act) {
     case 'mode': { const m = b.dataset.m; if (m === 'versus') { show('vsmode', `<div style="display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;width:100%"><h2 class="t" style="color:var(--yel)">VERSUS</h2><button class="btn" data-act="vs1">Lawan CPU</button><button class="btn teal" data-act="vs2">2 Pemain (satu layar)</button><button class="btn ghost sm" data-act="menu">‹ Kembali</button></div>`); } else showSelect(m, false); break; }
@@ -328,7 +329,8 @@ ui.addEventListener('click', e => {
     case 'tour-next': { const t = tourState; t.rounds[t.r + 1] = t.pendingNext.map((x, i) => x == null ? t.a : x); t.r++; if (t.r === 3 || t.rounds[t.r].length === 1) { t.rounds[3] = [t.a]; t.r = 3; sound.play('win'); } tourShow(); break; }
     case 'tour-out': show('res', `<h1 class="t">TERSINGKIR</h1><div class="t">Kamu kalah di ${['perempat final', 'semi final', 'final'][tourState.r]}.</div><div class="row"><button class="btn" data-act="mode" data-m="tournament">Coba Lagi</button><button class="btn red" data-act="quit">Menu</button></div>`, 'shade'); break;
   }
-});
+};
+ui.addEventListener('click', onAct); hudEl.addEventListener('click', onAct);
 let survCarry = null;
 ui.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.k; if (!k) return; settings[k] = parseFloat(e.target.value); saveSettings(); sound.apply(); if (k === 'ctrlSize' || k === 'ctrlAlpha') toast('Berlaku saat pertandingan berikutnya'); });
 Object.defineProperty(window, '__KR', { value: { get S() { return S; }, startMatch, ROSTER, showSelect, showMenu, begin, togglePause, portraits, launch, get arena() { return arena; }, get gfx() { return gfx; } } });

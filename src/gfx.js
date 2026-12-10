@@ -105,8 +105,8 @@ export class Gfx {
   world(x, y) { const p = this.arena.project(x, y, 0); return p; }
 
   /* ───────── DRAW ───────── */
-  draw(M, dt, opt) {
-    const x = this.x, A = this.arena; opt = opt || {};
+  draw(M, dt, opt, frozen) {
+    this.frozen = !!frozen; const x = this.x, A = this.arena; opt = opt || {};
     x.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); x.clearRect(0, 0, this.w, this.h);
     this.shake *= .82; this.flash *= .86; this.speedLines *= .85;
     const sx = this.shake ? (Math.random() - .5) * this.shake : 0, sy = this.shake ? (Math.random() - .5) * this.shake : 0;
@@ -186,7 +186,7 @@ export class Gfx {
   }
   drawRain(M) {
     const x = this.x, A = this.arena;
-    for (const r of this.rainItems) { r.t++; const k = r.t / r.fall; if (k >= 1) { r.dead = true; continue; } const gy = A.project(r.x, 0, 0), s = A.ppm(r.x), top = -1.2 * this.h / s * 0 - this.h * .6;
+    for (const r of this.rainItems) { if (!this.frozen) r.t++; const k = r.t / r.fall; if (k >= 1) { r.dead = true; continue; } const gy = A.project(r.x, 0, 0), s = A.ppm(r.x), top = -1.2 * this.h / s * 0 - this.h * .6;
       const y = gy.y - s * 4.2 * (1 - k * k) , sp = SPR[r.item]; x.save(); x.globalAlpha = .35 + k * .3; x.fillStyle = '#000'; x.beginPath(); x.ellipse(gy.x, gy.y + 2, s * .4 * k, s * .09 * k, 0, 0, 7); x.fill(); x.restore();
       x.save(); x.translate(gy.x, y); x.rotate(r.t * .2 + r.seed); const w = s * .7; x.drawImage(sp, -w / 2, -w / 2, w, w * sp.height / sp.width); x.restore(); }
     this.rainItems = this.rainItems.filter(r => !r.dead);
@@ -194,7 +194,7 @@ export class Gfx {
   drawParts(dt) {
     const x = this.x;
     for (const p of this.parts) {
-      p.age++; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; p.rot += p.vr; if (p.grow) p.size += p.grow; const k = 1 - p.age / p.life;
+      if (!this.frozen) p.age++; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; p.rot += p.vr; if (p.grow) p.size += p.grow; const k = 1 - p.age / p.life;
       if (k <= 0) continue; x.save(); x.globalAlpha = Math.max(0, p.a * (p.type === 'puff' ? k * .8 : Math.min(1, k * 2)));
       x.translate(p.x, p.y); x.rotate(p.rot);
       switch (p.type) {
@@ -223,7 +223,7 @@ export class Gfx {
     if (this.speedLines > .5) { x.save(); x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 3; for (let i = 0; i < 24; i++) { const y = Math.random() * H, l = 80 + Math.random() * 240, xx = Math.random() * W; x.beginPath(); x.moveTo(xx, y); x.lineTo(xx + l, y); x.stroke(); } x.restore(); }
     // teks melayang
     for (const t of this.texts) {
-      t.age++; const k = t.age / t.life; if (k >= 1) continue;
+      if (!this.frozen) t.age++; const k = t.age / t.life; if (k >= 1) continue;
       x.save(); x.textAlign = 'center'; x.lineJoin = 'round';
       if (t.big) { const sc = k < .15 ? .4 + k / .15 * .8 : 1.2 - (k - .15) * .25; x.translate(W / 2, H * .38); x.scale(sc, sc); x.globalAlpha = k > .8 ? (1 - k) * 5 : 1; x.font = `900 ${t.size}px "Impact","Arial Black",system-ui`; x.lineWidth = t.size * .22; x.strokeStyle = '#0d0b0b'; x.strokeText(t.t, 0, 0); x.fillStyle = t.c; x.fillText(t.t, 0, 0); }
       else { const rise = t.age * (t.pop ? .5 : 1.2); x.globalAlpha = k > .6 ? (1 - k) / .4 : 1; const pop = t.pop && t.age < 8 ? 1 + (8 - t.age) * .06 : 1; x.translate(t.x, t.y - rise); x.scale(pop, pop); x.font = `900 ${t.size}px "Impact","Arial Black",system-ui`; x.lineWidth = t.size * .2; x.strokeStyle = '#0d0b0b'; x.strokeText(t.t, 0, 0); x.fillStyle = t.c; x.fillText(t.t, 0, 0); }
@@ -237,7 +237,7 @@ export class Gfx {
     for (const f of M.f) if (f.st.rage && f.hp > 0) { const g = x.createRadialGradient(W / 2, H / 2, H * .5, W / 2, H / 2, H * 1.1); g.addColorStop(0, 'rgba(255,0,0,0)'); g.addColorStop(1, 'rgba(255,40,0,.16)'); x.fillStyle = g; x.fillRect(0, 0, W, H); break; }
   }
   drawCut(M) {
-    const c = this.cut, x = this.x, W = this.w, H = this.h; c.t++; const k = c.t / c.dur; if (k >= 1) { this.cut = null; return; }
+    const c = this.cut, x = this.x, W = this.w, H = this.h; if (!this.frozen) c.t++; const k = c.t / c.dur; if (k >= 1) { this.cut = null; return; }
     const f = M.f[c.who], actor = this.actors[c.who], slide = k < .2 ? k / .2 : 1, out = k > .85 ? (k - .85) / .15 : 0, dir = c.who === 0 ? 1 : -1;
     x.save(); x.globalAlpha = 1 - out;
     x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(0, 0, W, H);
