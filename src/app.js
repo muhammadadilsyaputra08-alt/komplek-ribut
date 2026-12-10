@@ -83,9 +83,9 @@ function endMatchToMenu() { hideAll(); S = demo = null; startDemo(); sound.music
 
 function buildHud(s) {
   const M = s.M, L = (f, side) => `<div class="hp ${side ? 'r' : ''}" id="hp${side}"><div class="top"><img src="${portraits[f.id]}"><div class="bars"><div class="nm t">${f.def.name}</div><div class="bar"><u></u><i></i></div><div class="mt"><i></i></div></div></div>
-    <div class="pips">${s.cfg.training ? '' : Array.from({ length: Math.min(M.roundsToWin, 3) }, () => '<b></b>').join('')}</div><div class="spw">${f.def.specials.map(sp => `<div class="sl">${sp.name.replace(/[!.?]+$/, '')}<i></i></div>`).join('')}</div><div class="mode hide"></div></div>`;
-  hudEl.innerHTML = `<div class="hud">${L(M.f[0], 0)}<div class="mid t"><div class="tm">${s.cfg.training ? '∞' : M.time}</div><div class="rd">RONDE 1</div></div>${L(M.f[1], 1)}</div>
-    <div class="combo l t hide"></div><div class="combo r t hide"></div>${s.demo ? '' : '<button class="btn sm ghost pausebtn" data-act="pause">⏸ JEDA</button>'}<div class="tinfo hide"></div><div class="fps ${settings.fps ? '' : 'hide'}"></div>`;
+    <div class="sub"><div class="pips">${s.cfg.training ? '' : Array.from({ length: Math.min(M.roundsToWin, 3) }, () => '<b></b>').join('')}</div><div class="mode hide"></div></div><div class="spw">${f.def.specials.map((sp, k) => `<div class="sl"><b>C${k + 1}</b> ${sp.name.replace(/[!.?]+$/, '')}<i></i></div>`).join('')}</div></div>`;
+  hudEl.innerHTML = `<div class="hud">${L(M.f[0], 0)}<div class="mid t"><div class="tm">${s.cfg.training ? '∞' : M.time}</div><div class="rd">RONDE 1</div>${s.demo ? '' : '<button class="btn sm ghost pausebtn" data-act="pause" aria-label="Jeda">❚❚</button>'}</div>${L(M.f[1], 1)}</div>
+    <div class="combo l t hide"></div><div class="combo r t hide"></div><div class="tinfo hide"></div><div class="fps ${settings.fps ? '' : 'hide'}"></div>`;
   s.hud = { hp: [0, 1].map(i => $('#hp' + i)), tm: $('.mid .tm'), rd: $('.mid .rd'), combo: [$('.combo.l'), $('.combo.r')], tinfo: $('.tinfo'), fps: $('.fps') };
   if (s.demo) hudEl.style.display = 'none'; else hudEl.style.display = '';
 }
@@ -161,7 +161,7 @@ function togglePause() {
   if (!S || S.demo) return; S.paused = !S.paused;
   if (S.paused) {
     const tr = S.cfg.training;
-    ui.innerHTML = `<div class="screen shade" id="pause" style="align-items:center;justify-content:center"><div class="panel" style="padding:16px 26px;display:flex;flex-direction:column;gap:10px;min-width:min(60vw,360px)">
+    ui.innerHTML = `<div class="screen shade" id="pause" style="align-items:center;justify-content:center"><div class="panel" style="padding:12px 24px;display:flex;flex-direction:column;gap:8px;min-width:min(60vw,360px);max-height:94vh;overflow:auto;touch-action:pan-y">
       <div class="t" style="font-size:clamp(20px,6vh,36px);color:var(--yel);text-align:center">JEDA</div>
       <button class="btn" data-act="resume">Lanjut</button>
       ${tr ? `<div class="sr" style="border:0"><span>Boneka</span><div class="seg" id="dummySeg">${[['stand', 'Diam'], ['crouch', 'Jongkok'], ['jump', 'Lompat'], ['guard', 'Jaga'], ['cpu', 'CPU']].map(([v, l]) => `<button data-act="dummy" data-v="${v}" class="${(S.ais[1].dummy || 'cpu') === v || (v === 'stand' && S.ais[1].dummy === 'stand') ? 'on' : ''}">${l}</button>`).join('')}</div></div>

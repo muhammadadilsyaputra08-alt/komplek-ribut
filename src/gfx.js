@@ -107,7 +107,7 @@ export class Gfx {
   /* ───────── DRAW ───────── */
   draw(M, dt, opt, frozen) {
     this.frozen = !!frozen; const x = this.x, A = this.arena; opt = opt || {};
-    x.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); x.clearRect(0, 0, this.w, this.h);
+    x.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.shadowBlur = 0; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.clearRect(0, 0, this.w, this.h);
     this.shake *= .82; this.flash *= .86; this.speedLines *= .85;
     const sx = this.shake ? (Math.random() - .5) * this.shake : 0, sy = this.shake ? (Math.random() - .5) * this.shake : 0;
     x.save(); x.translate(sx, sy);
@@ -125,20 +125,33 @@ export class Gfx {
     x.restore();
     this.drawOverlays(M, dt);
   }
+  buf(side, w, h) {
+    const d = this.dpr; this.bufs = this.bufs || [null, null]; let b = this.bufs[side];
+    const W = Math.ceil(w * d), H = Math.ceil(h * d);
+    if (!b || b.c.width !== W || b.c.height !== H) { const c = document.createElement('canvas'); c.width = W; c.height = H; b = this.bufs[side] = { c, x: c.getContext('2d', { willReadFrequently: true }), w, h }; }
+    b.w = w; b.h = h; return b;
+  }
   drawFighter(M, f, dt) {
     const x = this.x, A = this.arena, actor = this.actors[f.side]; if (!actor) return;
-    const p = A.project(f.x, f.y, 0), pg = A.project(f.x, 0, 0), s = A.ppm(f.x);
-    actor.x = pg.x; actor.groundY = pg.y - f.y * s; actor.scale = s * CHAR_M / REF_H;
-    this.poseActor(f, actor, dt);
-    x.save();
-    if (f.invuln > 0 && f.state !== 'getup' && f.invuln % 4 < 2 && f.state !== 'ult_pose') x.globalAlpha = .55;
-    if (this.hitFlash[f.side] > 0) { this.hitFlash[f.side]--; }
-    if (f.state === 'block' && f.anim.shake) x.translate(Math.sin(M.tick * 2) * 3 * f.anim.shake, 0);
-    if (f.st.mode === 'tanggal_tua' || f.st.rage) { x.shadowColor = f.st.rage ? '#ff3d00' : '#ffb300'; x.shadowBlur = 24; }
-    if (f.debuff > 0) { x.shadowColor = '#7e57c2'; x.shadowBlur = 14; }
-    actor.draw(x);
-    x.restore();
-    if (this.hitFlash[f.side] > 0 && !f._noflash) { x.save(); x.globalCompositeOperation = 'lighter'; x.globalAlpha = .35; actor.draw(x); x.restore(); }
+    const p = A.project(f.x, f.y, 0), pg = A.project(f.x, 0, 0), s = A.ppm(f.x), sz = f.size;
+    // buffer sprite: lebar ±2.4 m, tinggi 2.6 m (kaki di 90% tinggi)
+    const bw = Math.max(64, s * sz * 4.8), bh = Math.max(64, s * sz * 2.7), gy = bh * .92, B = this.buf(f.side, bw, bh), bx = B.x;
+    bx.setTransform(1, 0, 0, 1, 0, 0); bx.clearRect(0, 0, B.c.width, B.c.height); bx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    bx.globalAlpha = 1; bx.globalCompositeOperation = 'source-over'; bx.shadowBlur = 0;
+    actor.x = bw / 2; actor.groundY = gy; actor.scale = s * CHAR_M / REF_H;
+    this.poseActor(f, actor, dt); actor.draw(bx);
+    // tint (kilat saat kena / debuff) hanya pada piksel karakter
+    let tint = null;
+    if (this.hitFlash[f.side] > 0) { this.hitFlash[f.side]--; tint = 'rgba(255,255,255,.5)'; } else if (f.debuff > 0) tint = 'rgba(126,87,194,.28)';
+    if (tint) { bx.save(); bx.setTransform(1, 0, 0, 1, 0, 0); bx.globalCompositeOperation = 'source-atop'; bx.fillStyle = tint; bx.fillRect(0, 0, B.c.width, B.c.height); bx.restore(); }
+    // aura mode (tanpa shadowBlur)
+    if (f.st.mode === 'tanggal_tua' || f.st.rage) {
+      const cy = pg.y - f.y * s - s * sz * .85, r = s * sz * 1.25, c = f.st.rage ? '255,80,30' : '255,200,40', pu = .75 + Math.sin(M.tick * .25) * .25;
+      const gr = x.createRadialGradient(pg.x, cy, r * .2, pg.x, cy, r); gr.addColorStop(0, `rgba(${c},${.28 * pu})`); gr.addColorStop(1, `rgba(${c},0)`); x.fillStyle = gr; x.fillRect(pg.x - r, cy - r, r * 2, r * 2);
+    }
+    x.save(); x.globalAlpha = (f.state === 'getup' && Math.floor(f.stf / 3) % 2) ? .6 : 1; x.globalCompositeOperation = 'source-over'; x.shadowBlur = 0;
+    let ox = 0; if (f.state === 'block' && f.anim.shake) ox = Math.sin(M.tick * 2) * 3 * f.anim.shake;
+    x.drawImage(B.c, pg.x - bw / 2 + ox, pg.y - f.y * s - gy, bw, bh); x.restore();
     if (f.fxF > 0) this.drawOpening(f);
     if (f.st.rage && M.tick % 4 === 0) this.parts.push(new Part({ x: p.x + (Math.random() - .5) * s * .6, y: p.y - s * .2, vy: -120, life: 20, size: 12, color: '#ff7043', type: 'dot', a: .8 }));
     if (f.st.mode === 'tanggal_tua' && M.tick % 6 === 0) this.parts.push(new Part({ x: p.x + (Math.random() - .5) * s * .6, y: p.y - s * 1.2, vy: -60, life: 20, size: 10, color: '#ffe082', type: 'star' }));
