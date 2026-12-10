@@ -1,0 +1,10 @@
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required']});
+const p=await b.newPage({viewport:{width:960,height:432},hasTouch:true});const errs=[];p.on('pageerror',e=>errs.push('PE '+e.message+(e.stack?e.stack.split('\n')[1]:'')));p.on('console',m=>{if(['error','warning'].includes(m.type()))errs.push(m.type()+' '+m.text().slice(0,200))});
+await p.goto('http://localhost:8123/index.html');await p.waitForSelector('#splash',{timeout:30000});await p.waitForTimeout(800);
+await p.screenshot({path:'shot_splash.png'});
+await p.touchscreen.tap(400,200);await p.waitForSelector('#menu');await p.waitForTimeout(900);await p.screenshot({path:'shot_menu.png'});
+await p.evaluate(()=>__KR.showSelect('versus',false));await p.waitForTimeout(400);
+await p.click('.cell:nth-child(10)');await p.waitForTimeout(300);await p.click('.cell:nth-child(4)');await p.waitForTimeout(1200);await p.screenshot({path:'shot_select.png'});
+await p.evaluate(()=>__KR.launch({mode:'versus',p1:'emak_marpuah',p2:'bang_bogar',ai:[null,2],skipVS:true}));await p.waitForTimeout(3500);await p.screenshot({path:'shot_game1.png'});
+console.log('errs',errs.slice(0,10));await b.close()})().catch(e=>console.log('FAIL',e.message.slice(0,400)));

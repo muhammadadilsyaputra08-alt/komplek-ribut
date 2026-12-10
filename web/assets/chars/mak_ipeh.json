@@ -1,0 +1,133 @@
+{
+  "id": "mak_ipeh",
+  "name": "Mak Ipeh",
+  "role": "The Resource Dealer — Trapper / Setup",
+  "game": "KOMPLEK RIBUT",
+  "status": "DESAIN v01 — menunggu Design Approval",
+  "size": 0.88,
+  "archetype": "Trapper / Setup",
+  "tagline": "Utang dulu, bayarnya nanti!",
+  "palette": {
+    "outline": "#0d0b0b",
+    "hair": "#2b1d18",
+    "skin": "#f7dcc3",
+    "skinShade": "#deb99a",
+    "shirt": "#e0a03a",
+    "shirtShade": "#c4872a",
+    "pants": "#8a3b3b",
+    "pantsShade": "#262626",
+    "shoeRed": "#3f9c8c",
+    "shoeWhite": "#fcf7f2",
+    "limb": "#0d0b0b",
+    "mouth": "#8e2a2c",
+    "tongue": "#e86a6c",
+    "tear": "#9fd4f2",
+    "blush": "rgba(224,87,89,.35)",
+    "shadow": "rgba(20,16,24,.28)",
+    "accent": "#d9425c"
+  },
+  "proportions": {
+    "headRx": 118,
+    "headRy": 108,
+    "neck": 125,
+    "torso": 185,
+    "shoulderW": 56,
+    "hipW": 33,
+    "waistW": 70,
+    "hemW": 76,
+    "limbW": 17,
+    "outline": 7.5,
+    "hipHeight": 298,
+    "ankleH": 34,
+    "stanceW": 70,
+    "sleeve": 64,
+    "sleeveW": 38,
+    "pantLen": 0.68,
+    "pantW": 56,
+    "footLen": 1,
+    "belly": 14
+  },
+  "bones": {
+    "upperArm": 92,
+    "foreArm": 90,
+    "thigh": 116,
+    "shin": 116
+  },
+  "pivots": {
+    "pelvis": "root+hipHeight",
+    "neck": "torsoTop",
+    "shoulder": "torso 0.84 ±shoulderW",
+    "hip": "pelvis ±hipW",
+    "head": "neck+neck"
+  },
+  "limits": {
+    "shoulder": [
+      -75,
+      200
+    ],
+    "elbow": [
+      0,
+      155
+    ],
+    "hip": [
+      -110,
+      125
+    ],
+    "knee": [
+      0,
+      158
+    ],
+    "wrist": [
+      -80,
+      80
+    ],
+    "ankle": [
+      -45,
+      45
+    ],
+    "torso": [
+      -60,
+      100
+    ],
+    "neck": [
+      -35,
+      35
+    ],
+    "head": [
+      -45,
+      45
+    ]
+  },
+  "style": {
+    "hair": "ipeh",
+    "top": "plain",
+    "bottom": "daster",
+    "shoes": "sandal",
+    "accessories": [
+      "apron",
+      "pouch",
+      "sachets"
+    ]
+  },
+  "rest": {
+    "head": {
+      "rot": 6
+    },
+    "legL": {
+      "x": -46
+    },
+    "legR": {
+      "x": 46
+    },
+    "face": {
+      "lidL": 0.1,
+      "lidR": 0.1,
+      "browAsym": 0.06,
+      "smile": 0.8,
+      "skew": 0.3,
+      "mouthW": 1.1
+    }
+  },
+  "holding": {},
+  "voice": "cerewet dan cepat"
+}

@@ -1,0 +1,9 @@
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.jks
+.idea/
+node_modules/
+tools/*.png
+shot_*.png

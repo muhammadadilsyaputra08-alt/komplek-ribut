@@ -1,0 +1,3 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:960,height:432}});
+await p.goto('http://localhost:8123/index.html');await p.waitForSelector('#splash');await p.evaluate(()=>__KR.launch({mode:'versus',p1:'kang_bengkel',p2:'mak_ipeh',ai:[null,null],skipVS:true}));
+await p.waitForFunction(()=>__KR.S&&!__KR.S.demo&&__KR.S.M.phaseF>20);await p.evaluate(()=>{const S=__KR.S;for(let i=0;i<200;i++){S.M.step([{},{}]);S.M.drain()}});await p.waitForTimeout(1500);await p.screenshot({path:'f_2p.png'});await b.close()})();

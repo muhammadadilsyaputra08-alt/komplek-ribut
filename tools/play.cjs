@@ -1,0 +1,12 @@
+const {chromium}=require('playwright');
+const [,, p1='emak_marpuah', p2='bang_bogar']=process.argv;
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+const p=await b.newPage({viewport:{width:960,height:432}});const errs=[];p.on('pageerror',e=>errs.push('PE '+e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text().slice(0,200))});
+await p.goto('http://localhost:8123/index.html');await p.waitForSelector('#splash');await p.waitForTimeout(500);await p.tap?0:0;
+await p.evaluate(([a,c])=>__KR.launch({mode:'versus',p1:a,p2:c,ai:[null,1],skipVS:true}),[p1,p2]);await p.waitForTimeout(3200);
+const key=async(k,ms=60)=>{await p.keyboard.down(k);await p.waitForTimeout(ms);await p.keyboard.up(k)};
+await p.keyboard.down('KeyD');await p.waitForTimeout(500);await p.keyboard.up('KeyD');
+await key('KeyH',80);await p.waitForTimeout(260);await p.screenshot({path:'shot_special.png'});
+await p.waitForTimeout(600);await key('KeyF');await p.waitForTimeout(90);await key('KeyG');await p.waitForTimeout(120);await p.screenshot({path:'shot_combo.png'});
+await p.evaluate(()=>{__KR.S.M.f[0].meter=100});await key('KeyY',80);await p.waitForTimeout(500);await p.screenshot({path:'shot_cutin.png'});await p.waitForTimeout(1700);await p.screenshot({path:'shot_ult.png'});
+console.log('errs',errs.slice(0,6),'hp',await p.evaluate(()=>__KR.S.M.f.map(f=>f.hp+':'+f.state)));await b.close()})().catch(e=>console.log('FAIL',e.message.slice(0,300)));

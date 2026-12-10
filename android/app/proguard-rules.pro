@@ -1,0 +1,1 @@
+-keepclassmembers class com.komplekribut.game.MainActivity$Bridge { @android.webkit.JavascriptInterface <methods>; }

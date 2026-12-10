@@ -1,0 +1,132 @@
+{
+  "id": "kang_bengkel",
+  "name": "Kang Bengkel",
+  "role": "The Engineer — Gadget / Setup",
+  "game": "KOMPLEK RIBUT",
+  "status": "DESAIN v01 — menunggu Design Approval",
+  "size": 1.04,
+  "archetype": "Gadget / Setup",
+  "tagline": "Brebet dikit, Bang. Tinggal diservis.",
+  "palette": {
+    "outline": "#0d0b0b",
+    "hair": "#2c2c2c",
+    "skin": "#f0c8a2",
+    "skinShade": "#d5a67c",
+    "shirt": "#2e6fb0",
+    "shirtShade": "#235a92",
+    "pants": "#38404d",
+    "pantsShade": "#262626",
+    "shoeRed": "#3a3a3a",
+    "shoeWhite": "#fcf7f2",
+    "limb": "#0d0b0b",
+    "mouth": "#8e2a2c",
+    "tongue": "#e86a6c",
+    "tear": "#9fd4f2",
+    "blush": "rgba(224,87,89,.35)",
+    "shadow": "rgba(20,16,24,.28)",
+    "accent": "#f2a33a"
+  },
+  "proportions": {
+    "headRx": 116,
+    "headRy": 112,
+    "neck": 125,
+    "torso": 188,
+    "shoulderW": 58,
+    "hipW": 33,
+    "waistW": 66,
+    "hemW": 70,
+    "limbW": 18,
+    "outline": 7.5,
+    "hipHeight": 298,
+    "ankleH": 34,
+    "stanceW": 70,
+    "sleeve": 64,
+    "sleeveW": 44,
+    "pantLen": 0.68,
+    "pantW": 54,
+    "footLen": 1.1,
+    "armW": 24
+  },
+  "bones": {
+    "upperArm": 92,
+    "foreArm": 90,
+    "thigh": 136,
+    "shin": 136
+  },
+  "pivots": {
+    "pelvis": "root+hipHeight",
+    "neck": "torsoTop",
+    "shoulder": "torso 0.84 ±shoulderW",
+    "hip": "pelvis ±hipW",
+    "head": "neck+neck"
+  },
+  "limits": {
+    "shoulder": [
+      -75,
+      200
+    ],
+    "elbow": [
+      0,
+      155
+    ],
+    "hip": [
+      -110,
+      125
+    ],
+    "knee": [
+      0,
+      158
+    ],
+    "wrist": [
+      -80,
+      80
+    ],
+    "ankle": [
+      -45,
+      45
+    ],
+    "torso": [
+      -60,
+      100
+    ],
+    "neck": [
+      -35,
+      35
+    ],
+    "head": [
+      -45,
+      45
+    ]
+  },
+  "style": {
+    "hair": "bengkel",
+    "top": "tee",
+    "bottom": "trousers",
+    "shoes": "sneaker",
+    "accessories": [
+      "stubble",
+      "oilStain",
+      "wrenchBelt",
+      "towel"
+    ]
+  },
+  "rest": {
+    "face": {
+      "lidL": 0.3,
+      "lidR": 0.3,
+      "smile": 0.5,
+      "skew": 0.4
+    },
+    "torso": {
+      "lean": 3
+    },
+    "legL": {
+      "x": -58
+    },
+    "legR": {
+      "x": 58
+    }
+  },
+  "holding": {},
+  "voice": "santai dan teknis"
+}

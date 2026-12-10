@@ -1,0 +1,134 @@
+{
+  "id": "bang_bogar",
+  "name": "Bang Bogar",
+  "role": "The Intimidator — Heavy / Grappler",
+  "game": "KOMPLEK RIBUT",
+  "status": "DESAIN v01 — menunggu Design Approval",
+  "size": 1.16,
+  "archetype": "Heavy / Grappler",
+  "tagline": "Maju sini kalau berani!",
+  "palette": {
+    "outline": "#0d0b0b",
+    "hair": "#141211",
+    "skin": "#f1cba8",
+    "skinShade": "#d6a981",
+    "shirt": "#2b2b2f",
+    "shirtShade": "#1d1d21",
+    "pants": "#4a5568",
+    "pantsShade": "#262626",
+    "shoeRed": "#c0392b",
+    "shoeWhite": "#fcf7f2",
+    "limb": "#0d0b0b",
+    "mouth": "#8e2a2c",
+    "tongue": "#e86a6c",
+    "tear": "#9fd4f2",
+    "blush": "rgba(224,87,89,.35)",
+    "shadow": "rgba(20,16,24,.28)",
+    "accent": "#f4c95d"
+  },
+  "proportions": {
+    "headRx": 104,
+    "headRy": 106,
+    "neck": 104,
+    "torso": 210,
+    "shoulderW": 112,
+    "hipW": 46,
+    "waistW": 86,
+    "hemW": 86,
+    "limbW": 26,
+    "outline": 8.5,
+    "hipHeight": 298,
+    "ankleH": 34,
+    "stanceW": 70,
+    "sleeve": 64,
+    "sleeveW": 60,
+    "pantLen": 0.68,
+    "pantW": 70,
+    "footLen": 1.2,
+    "armW": 44,
+    "armOut": 40
+  },
+  "bones": {
+    "upperArm": 96,
+    "foreArm": 96,
+    "thigh": 136,
+    "shin": 136
+  },
+  "pivots": {
+    "pelvis": "root+hipHeight",
+    "neck": "torsoTop",
+    "shoulder": "torso 0.84 ±shoulderW",
+    "hip": "pelvis ±hipW",
+    "head": "neck+neck"
+  },
+  "limits": {
+    "shoulder": [
+      -75,
+      200
+    ],
+    "elbow": [
+      0,
+      155
+    ],
+    "hip": [
+      -110,
+      125
+    ],
+    "knee": [
+      0,
+      158
+    ],
+    "wrist": [
+      -80,
+      80
+    ],
+    "ankle": [
+      -45,
+      45
+    ],
+    "torso": [
+      -60,
+      100
+    ],
+    "neck": [
+      -35,
+      35
+    ],
+    "head": [
+      -45,
+      45
+    ]
+  },
+  "style": {
+    "hair": "bogar",
+    "top": "tank",
+    "bottom": "trousers",
+    "shoes": "sneaker",
+    "accessories": [
+      "scar",
+      "chain",
+      "tattoo"
+    ]
+  },
+  "rest": {
+    "face": {
+      "lidL": 0.3,
+      "lidR": 0.3,
+      "smile": -0.25,
+      "skew": 0,
+      "browAng": 18,
+      "mouthW": 0.8
+    },
+    "legL": {
+      "x": -84
+    },
+    "legR": {
+      "x": 84
+    },
+    "torso": {
+      "lean": -4
+    }
+  },
+  "holding": {},
+  "voice": "berat, sok garang"
+}

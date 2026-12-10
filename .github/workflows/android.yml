@@ -1,0 +1,65 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      # Opsional: tanda tangan rilis dari GitHub Secrets (KR_KEYSTORE_B64, KR_KEYSTORE_PASSWORD, KR_KEY_ALIAS, KR_KEY_PASSWORD)
+      - name: Siapkan keystore (jika ada secret)
+        id: ks
+        env:
+          KS_B64: ${{ secrets.KR_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "path=$RUNNER_TEMP/release.jks" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build APK debug
+        working-directory: android
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Build APK rilis (bertanda tangan jika keystore tersedia)
+        working-directory: android
+        env:
+          KR_KEYSTORE_PATH: ${{ steps.ks.outputs.path }}
+          KR_KEYSTORE_PASSWORD: ${{ secrets.KR_KEYSTORE_PASSWORD }}
+          KR_KEY_ALIAS: ${{ secrets.KR_KEY_ALIAS }}
+          KR_KEY_PASSWORD: ${{ secrets.KR_KEY_PASSWORD }}
+        run: gradle :app:assembleRelease --no-daemon --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KomplekRibut-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KomplekRibut-release-apk
+          path: android/app/build/outputs/apk/release/*.apk
+
+      - name: Lampirkan ke GitHub Release (tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: android/app/build/outputs/apk/**/*.apk

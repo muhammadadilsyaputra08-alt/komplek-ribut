@@ -1,0 +1,135 @@
+{
+  "id": "pak_rt",
+  "name": "Pak RT",
+  "role": "The Authority — Control / Zoner",
+  "game": "KOMPLEK RIBUT",
+  "status": "DESAIN v01 — menunggu Design Approval",
+  "size": 1.02,
+  "archetype": "Control / Zoner",
+  "tagline": "Rapat dimulai. Anda terlambat.",
+  "palette": {
+    "outline": "#0d0b0b",
+    "hair": "#151312",
+    "skin": "#fbe3cd",
+    "skinShade": "#e6c3a3",
+    "shirt": "#8b4a2f",
+    "shirtShade": "#733a22",
+    "pants": "#2b2b2b",
+    "pantsShade": "#262626",
+    "shoeRed": "#2b2b2b",
+    "shoeWhite": "#fcf7f2",
+    "limb": "#0d0b0b",
+    "mouth": "#8e2a2c",
+    "tongue": "#e86a6c",
+    "tear": "#9fd4f2",
+    "blush": "rgba(224,87,89,.35)",
+    "shadow": "rgba(20,16,24,.28)",
+    "accent": "#e8b765"
+  },
+  "proportions": {
+    "headRx": 116,
+    "headRy": 112,
+    "neck": 125,
+    "torso": 185,
+    "shoulderW": 64,
+    "hipW": 33,
+    "waistW": 74,
+    "hemW": 82,
+    "limbW": 17,
+    "outline": 7.5,
+    "hipHeight": 298,
+    "ankleH": 34,
+    "stanceW": 70,
+    "sleeve": 64,
+    "sleeveW": 38,
+    "pantLen": 0.68,
+    "pantW": 58,
+    "footLen": 1,
+    "belly": 20,
+    "armOut": 12
+  },
+  "bones": {
+    "upperArm": 92,
+    "foreArm": 90,
+    "thigh": 136,
+    "shin": 136
+  },
+  "pivots": {
+    "pelvis": "root+hipHeight",
+    "neck": "torsoTop",
+    "shoulder": "torso 0.84 ±shoulderW",
+    "hip": "pelvis ±hipW",
+    "head": "neck+neck"
+  },
+  "limits": {
+    "shoulder": [
+      -75,
+      200
+    ],
+    "elbow": [
+      0,
+      155
+    ],
+    "hip": [
+      -110,
+      125
+    ],
+    "knee": [
+      0,
+      158
+    ],
+    "wrist": [
+      -80,
+      80
+    ],
+    "ankle": [
+      -45,
+      45
+    ],
+    "torso": [
+      -60,
+      100
+    ],
+    "neck": [
+      -35,
+      35
+    ],
+    "head": [
+      -45,
+      45
+    ]
+  },
+  "style": {
+    "hair": "pakrt",
+    "top": "batik",
+    "bottom": "trousers",
+    "shoes": "sneaker",
+    "accessories": [
+      "mustache",
+      "sash",
+      "nametag"
+    ]
+  },
+  "rest": {
+    "face": {
+      "lidL": 0.25,
+      "lidR": 0.25,
+      "smile": 0.2,
+      "skew": 0,
+      "browAng": 8
+    },
+    "torso": {
+      "lean": -2
+    },
+    "legL": {
+      "x": -54
+    },
+    "legR": {
+      "x": 54
+    }
+  },
+  "holding": {
+    "right": "buku"
+  },
+  "voice": "tegas, formal, berwibawa"
+}

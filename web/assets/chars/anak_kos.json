@@ -1,0 +1,136 @@
+{
+  "id": "anak_kos",
+  "name": "Anak Kos",
+  "role": "The Improviser — Adaptive / Combo",
+  "game": "KOMPLEK RIBUT",
+  "status": "DESAIN v01 — menunggu Design Approval",
+  "size": 0.96,
+  "archetype": "Adaptive / Combo",
+  "tagline": "Tanggal tua, Bang. Nggak ada tenaga.",
+  "palette": {
+    "outline": "#0d0b0b",
+    "hair": "#201814",
+    "skin": "#f8dcc4",
+    "skinShade": "#dfbb9b",
+    "shirt": "#6c7a89",
+    "shirtShade": "#566371",
+    "pants": "#3d4a5c",
+    "pantsShade": "#262626",
+    "shoeRed": "#fcf7f2",
+    "shoeWhite": "#fcf7f2",
+    "limb": "#0d0b0b",
+    "mouth": "#8e2a2c",
+    "tongue": "#e86a6c",
+    "tear": "#9fd4f2",
+    "blush": "rgba(224,87,89,.35)",
+    "shadow": "rgba(20,16,24,.28)",
+    "accent": "#f2a33a"
+  },
+  "proportions": {
+    "headRx": 112,
+    "headRy": 106,
+    "neck": 125,
+    "torso": 185,
+    "shoulderW": 46,
+    "hipW": 33,
+    "waistW": 56,
+    "hemW": 62,
+    "limbW": 15,
+    "outline": 7.5,
+    "hipHeight": 298,
+    "ankleH": 34,
+    "stanceW": 70,
+    "sleeve": 150,
+    "sleeveW": 38,
+    "pantLen": 0.68,
+    "pantW": 46,
+    "footLen": 1
+  },
+  "bones": {
+    "upperArm": 92,
+    "foreArm": 90,
+    "thigh": 128,
+    "shin": 128
+  },
+  "pivots": {
+    "pelvis": "root+hipHeight",
+    "neck": "torsoTop",
+    "shoulder": "torso 0.84 ±shoulderW",
+    "hip": "pelvis ±hipW",
+    "head": "neck+neck"
+  },
+  "limits": {
+    "shoulder": [
+      -75,
+      200
+    ],
+    "elbow": [
+      0,
+      155
+    ],
+    "hip": [
+      -110,
+      125
+    ],
+    "knee": [
+      0,
+      158
+    ],
+    "wrist": [
+      -80,
+      80
+    ],
+    "ankle": [
+      -45,
+      45
+    ],
+    "torso": [
+      -60,
+      100
+    ],
+    "neck": [
+      -35,
+      35
+    ],
+    "head": [
+      -45,
+      45
+    ]
+  },
+  "style": {
+    "hair": "kos",
+    "top": "hoodie",
+    "bottom": "shorts",
+    "shoes": "sandal",
+    "accessories": [
+      "eyeBags",
+      "headphones",
+      "galon"
+    ],
+    "longSleeve": true
+  },
+  "rest": {
+    "torso": {
+      "lean": 8
+    },
+    "head": {
+      "rot": -7,
+      "y": 5
+    },
+    "face": {
+      "lidL": 0.55,
+      "lidR": 0.55,
+      "smile": 0.1,
+      "skew": 0.3,
+      "mouthW": 0.7
+    },
+    "legL": {
+      "x": -50
+    },
+    "legR": {
+      "x": 50
+    }
+  },
+  "holding": {},
+  "voice": "lemas dan banyak alasan"
+}
