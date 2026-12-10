@@ -16,7 +16,7 @@ android {
     }
 
     // Penandatanganan rilis: isi via env/GitHub Secrets (lihat README). Tanpa itu, APK debug tetap bisa dipasang.
-    val ksPath = System.getenv("KR_KEYSTORE_PATH")
+    val ksPath = System.getenv("KR_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
     signingConfigs {
         if (ksPath != null && file(ksPath).exists()) {
             create("release") {
@@ -31,7 +31,8 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfigs.findByName("release")?.let { signingConfig = it }
+            // Tanpa keystore rahasia → tanda tangan debug agar APK rilis tetap bisa dipasang untuk uji.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
