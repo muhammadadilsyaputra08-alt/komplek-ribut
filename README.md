@@ -3,10 +3,11 @@
 Game fighting komedi 1 vs 1 (2.5D) berbasis **HTML5 + WebGL**, dibungkus **Kotlin Android (WebView)** siap build lewat **GitHub Actions**.
 
 - **Arena**: `AR_GangKomplek.glb` (satu arena: Gang Komplek) dirender three.js, dengan properti interaktif (pot, jemuran, gerbang, motor, kursi) & kucing lewat.
-- **Karakter**: 10 petarung dari studio **UCS** (vektor kartun prosedural) + perpustakaan animasi tarung baru `src/ucs_fight_clips.js` (40 klip, tersinkron frame-data).
+- **Karakter**: 13 petarung dari studio **UCS** (vektor kartun prosedural) — 10 asli + keluarga **Bocil, Emak, Bapak**. Animasi tarung: `src/ucs_fight_clips.js` (40 klip) dan `src/ucs_family_clips.js` (idle/intro/menang per karakter + animasi tiap skill keluarga), tersinkron frame-data.
+- **Aset FX skill keluarga** (`web/assets/fx/*.png` + `fx_manifest.json`, dibuat oleh `tools/make_fx_assets.cjs`): kelereng, telur + splat, sandal bumerang, ayam (lari/jatuh), bulu, motor, uang arisan, 5 balon gibah, PLAK!, sapu, sarung, pakan, shock perut, jejak slide, HAHAHA.
 - **Mode**: Versus (CPU / 2 pemain satu layar), Story, Survival, Latihan (dummy, hitbox, frame data), Turnamen.
 - **Kontrol sentuh**: joystick + A, B, C1/C2/C3 (jurus khusus, ada cooldown), D (banting), G (jaga), U (ulti). Keyboard & gamepad juga didukung.
-- **Audio**: seluruhnya hasil sintesis (`tools/synth_audio.py`): 55 SFX, 7 suara karakter (di-pitch per karakter), 2 musik loop; opsional TTS perangkat.
+- **Audio**: seluruhnya hasil sintesis (`tools/synth_audio.py`): 66 SFX, 8 suara karakter (di-pitch per karakter), 2 musik loop; opsional TTS perangkat.
 
 ## Struktur
 ```

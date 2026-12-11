@@ -35,7 +35,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pv .un{font-size:clamp(8px,1.9vh,12px);opacity:.9;line-height:1.2}
 .st{display:grid;grid-template-columns:auto 1fr;gap:1px 6px;font-size:clamp(8px,1.8vh,11px);align-items:center}.st i{display:block;height:6px;border-radius:3px;background:#3a2a24;position:relative}.st i b{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--yel)}
 .mv{font-size:clamp(8px,1.8vh,11px);line-height:1.25;overflow:hidden}.mv span{color:var(--yel)}
-.grid{flex:1;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(2,1fr);gap:clamp(4px,1vh,10px);padding:8px;min-width:0}
+.grid{flex:1;display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(2,1fr);gap:clamp(4px,1vh,10px);padding:8px;min-width:0}
 .cell{position:relative;border:4px solid var(--ink);border-radius:14px;overflow:hidden;background:#3a2a24;padding:0;min-height:0}
 .cell img{width:100%;height:100%;object-fit:cover;display:block}
 .cell .n{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,rgba(0,0,0,.85));font-family:var(--f);font-size:clamp(9px,2.3vh,15px);padding:10px 4px 3px;text-align:center}
@@ -108,3 +108,5 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media (orientation:portrait){#rotate{display:flex}}
 #boot{position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,#5a2a14,#120c0a);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2vh;z-index:90;transition:opacity .4s}#boot img{width:min(60vw,70vh)}#boot .bar{width:40vw;height:14px;border:3px solid var(--ink);border-radius:9px;background:#2a1b17;overflow:hidden}#boot .bar i{display:block;height:100%;width:0;background:var(--yel);transition:width .15s}
 .hide{display:none!important}
+
+.cell.rnd{background:repeating-linear-gradient(45deg,#3a2a24 0 12px,#4a352c 12px 24px);display:flex;align-items:center;justify-content:center}.cell.rnd b{font-family:var(--f);font-weight:900;font-size:clamp(28px,9vh,64px);color:var(--yel);-webkit-text-stroke:.1em var(--ink);paint-order:stroke fill}

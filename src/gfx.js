@@ -40,18 +40,30 @@ export class Gfx {
     this.cv = canvas; this.x = canvas.getContext('2d'); this.arena = arena; this.parts = []; this.texts = []; this.actors = [null, null];
     this.cut = null; this.w = 1; this.h = 1; this.dpr = 1; this.shake = 0; this.flash = 0; this.slowT = 0; this.hitFlash = [0, 0]; this.bubbles = []; this.combo = [null, null]; this.tint = null; this.speedLines = 0;
     this.showBoxes = false; this.fxSmoke = []; this.portraits = {}; this.rainItems = [];
-    buildSprites();
+    buildSprites(); this.fx = {}; this.swings = []; this.npcs = {};
   }
+  async loadFx(base) {
+    try { const m = await (await fetch(base + 'fx_manifest.json')).json();
+      await Promise.all(Object.keys(m).map(n => new Promise(res => { const im = new Image(); im.onload = () => { this.fx[n] = Object.assign({ img: im }, m[n]); res(); }; im.onerror = () => res(); im.src = base + n + '.png'; }))); } catch (e) { console.warn('fx gagal', e); }
+  }
+  /* gambar frame strip FX: anchor (ax,ay) dalam fraksi frame, lebar tujuan w (px) */
+  drawStrip(x, name, frame, cx, cy, w, flip, ax, ay, rot) {
+    const F = this.fx[name]; if (!F) return false; frame = Math.max(0, Math.min(F.n - 1, frame | 0)); const h = w * F.fh / F.fw; ax = ax == null ? .5 : ax; ay = ay == null ? .5 : ay;
+    x.save(); x.translate(cx, cy); if (rot) x.rotate(rot); if (flip) x.scale(-1, 1); x.drawImage(F.img, frame * F.fw, 0, F.fw, F.fh, -ax * w, -ay * h, w, h); x.restore(); return true;
+  }
+  fxAnim(name, wx, wy, wm, o) { const F = this.fx[name]; if (!F) return; const p = this.arena.project(wx, wy, 0), s = this.arena.ppm(wx); this.parts.push(new Part(Object.assign({ x: p.x, y: p.y, type: 'fxanim', fxn: name, life: Math.max(4, Math.round(F.n * 60 / Math.max(1, F.fps))), size: wm * s }, o || {}))); }
+  getNpc(id) { return this.npcs[id] || (this.npcs[id] = UGx().create(id, { secondary: true, inPlace: true })); }
   resize(w, h, dpr) { this.w = w; this.h = h; this.dpr = dpr; this.cv.width = Math.round(w * dpr); this.cv.height = Math.round(h * dpr); }
   setActors(a0, a1) { this.actors = [a0, a1]; }
 
   /* sinkronkan animasi UCS dari state sim */
-  poseActor(f, actor, dt) {
-    const a = f.anim, UG = UGx();
-    actor.facing = f.face; actor.inPlace = true; actor.autoIdle = true;
+  poseActor(f, actor, dt) { this.poseAnim(f.anim, f.face, actor, dt); }
+  poseAnim(a, face, actor, dt) {
+    const UG = UGx();
+    actor.facing = face; actor.inPlace = true; actor.autoIdle = true;
     const prev = actor._an;
-    if (a.name === 'walk') {
-      if (!actor.clip || actor.clip.name !== 'walk') actor.playClip('walk', 1, true);
+    if (a.name === 'walk' || a.name === 'run') {
+      if (!actor.clip || actor.clip.name !== a.name) actor.playClip(a.name, 1, true);
       const G = 270 * actor.cfg.bones.thigh / 136; const ws = actor.worldScale; const base = G * ws / 1.08;   // px/s @ speed=1
       const mps = a.speed, pxs = mps * this.ppm; actor.clip.speed = clamp(pxs / base, .3, 3) * (a.back ? -1 : 1);
     } else if (a.t != null) {
@@ -74,6 +86,7 @@ export class Gfx {
         this.parts.push(new Part({ x: p.x, y: p.y, type: 'star', life: 12 + pw * 3, size: 34 + pw * 22, color: pw === 3 ? '#fff176' : pw === 2 ? '#ffffff' : '#ffe0b2', rot: Math.random() * 6 }));
         this.burst(p.x, p.y, 4 + pw * 4, { spd: 260 + pw * 120, life: 18, size: 7 + pw * 2, color: '#fff7c2', type: 'spark' });
         if (e.reflect) this.parts.push(new Part({ x: p.x, y: p.y, type: 'ring', life: 14, size: 20, grow: 14, color: '#fff' }));
+        if (e.fx === 'splat') this.fxAnim('telur_splat', e.x, e.y, 1.5); else if (e.fx === 'tampar') this.fxAnim('tampar', e.x, e.y, 1.4); else if (e.fx === 'bulu') this.fxAnim('bulu', e.x, e.y, 1.1);
         if (e.fx === 'stamp') this.stampFx(p); if (e.fx === 'hair') this.burst(p.x, p.y, 8, { spd: 220, life: 36, size: 8, color: '#2b1d18', g: 600, type: 'dot' });
         S.react(e.x, pw); break;
       }
@@ -91,8 +104,11 @@ export class Gfx {
       case 'timeout': this.bigText('WAKTU HABIS', '#ffd54f', 80); break;
       case 'fight': this.bigText('MULAI!', '#fff', 70); break;
       case 'intro': this.bigText('RONDE ' + e.round, '#fff', 80); break;
-      case 'ultfx': { const p = this.world(e.x, 1.1); if (e.fx === 'slash') for (let i = 0; i < 2; i++) this.parts.push(new Part({ x: p.x + (Math.random() - .5) * 120, y: p.y + (Math.random() - .5) * 140, type: 'slash', life: 8, size: 90 + Math.random() * 60, rot: Math.random() * 3, color: '#fff' })); if (e.fx === 'boom') this.parts.push(new Part({ x: p.x, y: p.y, type: 'ring', life: 16, size: 30, grow: 30, color: '#ff9800' })); break; }
+      case 'ultfx': { const p = this.world(e.x, 1.1); if (e.fx === 'broom') this.fxAnim('sapu_fx', e.x, 1.1, 2.2, { flip: M.f[e.who].face < 0 }); if (e.fx === 'tampar') this.fxAnim('tampar', e.x, 1.2, 1.4); if (e.fx === 'slash') for (let i = 0; i < 2; i++) this.parts.push(new Part({ x: p.x + (Math.random() - .5) * 120, y: p.y + (Math.random() - .5) * 140, type: 'slash', life: 8, size: 90 + Math.random() * 60, rot: Math.random() * 3, color: '#fff' })); if (e.fx === 'boom') this.parts.push(new Part({ x: p.x, y: p.y, type: 'ring', life: 16, size: 30, grow: 30, color: '#ff9800' })); break; }
       case 'beamfx': this.speedLines = 6; break;
+      case 'swing': this.swings.push({ who: e.who, type: e.sw, len: e.len, age: 0 }); break;
+      case 'shock': this.fxAnim('shock', e.x, .05, 3.4, { ay: .72 }); this.shake = Math.max(this.shake, 10); break;
+      case 'sow': { const f = M.f[e.who]; this.fxAnim('pakan', f.x + f.face * 1.1 * f.size, 1.6 * f.size, 1.6, { flip: f.face < 0 }); break; }
       case 'rain_spawn': this.rainItems.push({ x: e.x, t: 0, fall: e.fall, item: e.item, seed: Math.random() * 3 }); break;
       case 'rain_hit': { const p = this.world(e.x, 0); this.burst(p.x, p.y, 6, { spd: 200, life: 20, size: 9, color: '#e8d4a0', type: 'dot', g: 700 }); break; }
       case 'matchEnd': break;
@@ -113,13 +129,14 @@ export class Gfx {
     x.save(); x.translate(sx, sy);
     this.ppm = A.ppm(0);
     // bayangan kontak
-    for (const f of M.f) { const p = A.project(f.x, 0, 0), s = A.ppm(f.x); const k = 1 / (1 + f.y * .5); x.fillStyle = 'rgba(30,20,30,.38)'; x.beginPath(); x.ellipse(p.x, p.y + 2, s * .52 * f.size * k, s * .13 * f.size * k, 0, 0, 7); x.fill(); }
+    for (const f of M.f) { if (f.hidden) continue; const p = A.project(f.x, 0, 0), s = A.ppm(f.x); const k = 1 / (1 + f.y * .5); x.fillStyle = 'rgba(30,20,30,.38)'; x.beginPath(); x.ellipse(p.x, p.y + 2, s * .52 * f.size * k, s * .13 * f.size * k, 0, 0, 7); x.fill(); }
     // zona & barrier belakang
     this.drawZones(M); this.drawBarriers(M);
     // petarung (urut x agar yang jatuh/ult tampil di depan)
     const order = M.f.slice().sort((a, b) => (a.state === 'cine' || a.state === 'ult_pose') - (b.state === 'cine' || b.state === 'ult_pose'));
     for (const f of order) this.drawFighter(M, f, dt);
-    this.drawProj(M); this.drawRain(M);
+    for (const f of M.f) if (f.state === 'cine' && f.cineM && f.cineM.assist) this.drawAssist(M, f, dt);
+    this.drawProj(M); this.drawRain(M); this.drawSwings(M);
     this.drawParts(dt);
     if (this.showBoxes) this.drawBoxes(M);
     x.restore();
@@ -131,30 +148,46 @@ export class Gfx {
     if (!b || b.c.width !== W || b.c.height !== H) { const c = document.createElement('canvas'); c.width = W; c.height = H; b = this.bufs[side] = { c, x: c.getContext('2d', { willReadFrequently: true }), w, h }; }
     b.w = w; b.h = h; return b;
   }
-  drawFighter(M, f, dt) {
-    const x = this.x, A = this.arena, actor = this.actors[f.side]; if (!actor) return;
-    const p = A.project(f.x, f.y, 0), pg = A.project(f.x, 0, 0), s = A.ppm(f.x), sz = f.size;
-    // buffer sprite: lebar ±2.4 m, tinggi 2.6 m (kaki di 90% tinggi)
-    const bw = Math.max(64, s * sz * 4.8), bh = Math.max(64, s * sz * 2.7), gy = bh * .92, B = this.buf(f.side, bw, bh), bx = B.x;
+  /* gambar aktor UCS ke buffer offscreen slot lalu blit ke layar. wy = tinggi tapak dari tanah (m) */
+  blitActor(slot, actor, anim, face, wx, wy, size, dt, tint, alpha, ox) {
+    const x = this.x, A = this.arena, pg = A.project(wx, 0, 0), s = A.ppm(wx);
+    const bw = Math.max(64, s * size * 4.8), bh = Math.max(64, s * size * 2.7), gy = bh * .92, B = this.buf(slot, bw, bh), bx = B.x;
     bx.setTransform(1, 0, 0, 1, 0, 0); bx.clearRect(0, 0, B.c.width, B.c.height); bx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     bx.globalAlpha = 1; bx.globalCompositeOperation = 'source-over'; bx.shadowBlur = 0;
     actor.x = bw / 2; actor.groundY = gy; actor.scale = s * CHAR_M / REF_H;
-    this.poseActor(f, actor, dt); actor.draw(bx);
-    // tint (kilat saat kena / debuff) hanya pada piksel karakter
+    this.poseAnim(anim, face, actor, dt); actor.draw(bx);
+    if (tint) { bx.save(); bx.setTransform(1, 0, 0, 1, 0, 0); bx.globalCompositeOperation = 'source-atop'; bx.fillStyle = tint; bx.fillRect(0, 0, B.c.width, B.c.height); bx.restore(); }
+    x.save(); x.globalAlpha = alpha == null ? 1 : alpha; x.globalCompositeOperation = 'source-over'; x.shadowBlur = 0;
+    x.drawImage(B.c, pg.x - bw / 2 + (ox || 0), pg.y - wy * s - gy, bw, bh); x.restore();
+  }
+  drawFighter(M, f, dt) {
+    const x = this.x, A = this.arena, actor = this.actors[f.side]; if (!actor || f.hidden) return;
+    const p = A.project(f.x, f.y, 0), pg = A.project(f.x, 0, 0), s = A.ppm(f.x), sz = f.size;
     let tint = null;
     if (this.hitFlash[f.side] > 0) { this.hitFlash[f.side]--; tint = 'rgba(255,255,255,.5)'; } else if (f.debuff > 0) tint = 'rgba(126,87,194,.28)';
-    if (tint) { bx.save(); bx.setTransform(1, 0, 0, 1, 0, 0); bx.globalCompositeOperation = 'source-atop'; bx.fillStyle = tint; bx.fillRect(0, 0, B.c.width, B.c.height); bx.restore(); }
-    // aura mode (tanpa shadowBlur)
     if (f.st.mode === 'tanggal_tua' || f.st.rage) {
       const cy = pg.y - f.y * s - s * sz * .85, r = s * sz * 1.25, c = f.st.rage ? '255,80,30' : '255,200,40', pu = .75 + Math.sin(M.tick * .25) * .25;
       const gr = x.createRadialGradient(pg.x, cy, r * .2, pg.x, cy, r); gr.addColorStop(0, `rgba(${c},${.28 * pu})`); gr.addColorStop(1, `rgba(${c},0)`); x.fillStyle = gr; x.fillRect(pg.x - r, cy - r, r * 2, r * 2);
     }
-    x.save(); x.globalAlpha = (f.state === 'getup' && Math.floor(f.stf / 3) % 2) ? .6 : 1; x.globalCompositeOperation = 'source-over'; x.shadowBlur = 0;
+    // jejak kecepatan (mis. slide kick)
+    if (f.state === 'atk' && f.move && f.move.trail && f.mf > f.move.s && f.mf <= f.move.s + f.move.a + 4) this.drawStrip(x, f.move.trail, (f.mf >> 1) % 4, pg.x - f.face * s * sz * .9, pg.y - s * .45, s * sz * 3.2, f.face < 0, .5, .5);
     let ox = 0; if (f.state === 'block' && f.anim.shake) ox = Math.sin(M.tick * 2) * 3 * f.anim.shake;
-    x.drawImage(B.c, pg.x - bw / 2 + ox, pg.y - f.y * s - gy, bw, bh); x.restore();
+    this.blitActor(f.side, actor, f.anim, f.face, f.x, f.y, sz, dt, tint, (f.state === 'getup' && Math.floor(f.stf / 3) % 2) ? .6 : 1, ox);
     if (f.fxF > 0) this.drawOpening(f);
     if (f.st.rage && M.tick % 4 === 0) this.parts.push(new Part({ x: p.x + (Math.random() - .5) * s * .6, y: p.y - s * .2, vy: -120, life: 20, size: 12, color: '#ff7043', type: 'dot', a: .8 }));
     if (f.st.mode === 'tanggal_tua' && M.tick % 6 === 0) this.parts.push(new Part({ x: p.x + (Math.random() - .5) * s * .6, y: p.y - s * 1.2, vy: -60, life: 20, size: 10, color: '#ffe082', type: 'star' }));
+  }
+  /* Emak datang membantu Bocil (ultimate) — aktor UCS NPC */
+  drawAssist(M, f, dt) {
+    const o = M.f[1 - f.side], T = f.cineT || 0, E = f.cineEnd || 80, npc = this.getNpc(f.cineM.assist), dir = f.face, sz = npc.cfg.size || 1;
+    const stand = o.x - dir * 1.1, edge = clamp(f.x - dir * 9, -12, 12); let wx, anim, face = dir;
+    const IN = 22, OUT = 26;
+    if (T < IN) { const k = 1 - Math.pow(1 - T / IN, 2); wx = edge + (stand - edge) * k; anim = { name: 'run', speed: Math.abs(stand - edge) / (IN / 60) * .9, loop: true }; }
+    else if (T < E - OUT) { wx = stand; anim = { name: 'f_broom_thrust', t: .3 + ((T - IN) % 12) / 12 * .3 }; }
+    else { const k = Math.min(1, (T - (E - OUT)) / OUT); wx = stand + (edge - stand) * k * k; face = -dir; anim = { name: 'run', speed: Math.abs(stand - edge) / (OUT / 60) * .8, loop: true }; }
+    this.blitActor(2, npc, anim, face, wx, 0, sz, dt, null, 1);
+    const hp = this.arena.project(f.x, 2.0 * f.size, 0), s = this.arena.ppm(f.x);
+    this.drawStrip(this.x, 'haha', Math.floor(T / 7) % 3, hp.x, hp.y - s * .15, s * 1.9, false, .5, .5);
   }
   drawOpening(f) {   // Opening Power: efek visual pada lawan (tanpa mengubah hitbox)
     const x = this.x, p = this.arena.project(f.x, 1, 0), t = performance.now() / 120;
@@ -165,7 +198,8 @@ export class Gfx {
     for (const z of M.zones) {
       const a = A.project(z.x, 0, 0), s = A.ppm(z.x), w = z.w * s, fade = Math.min(1, z.life / 20, z.age / 8), sp = SPR[z.sprite];
       x.save(); x.globalAlpha = fade * .92;
-      if (z.sprite === 'jam') { x.drawImage(sp, a.x - w / 2, a.y - s * .35, w, s * .5); x.globalAlpha = fade * .25; x.fillStyle = '#ffeb3b'; x.beginPath(); x.ellipse(a.x, a.y, w / 2, s * .13, 0, 0, 7); x.fill(); }
+      if (z.sprite === 'kelereng') { const F = this.fx.kelereng; if (F) { const kk = Math.min(1, z.age / 10); x.globalAlpha = Math.min(1, z.life / 25) ; for (let i = 0; i < 16; i++) { const u = ((i * 7919) % 97) / 97, v = ((i * 104729) % 89) / 89, ms = s * (.13 + (i % 3) * .02); this.drawStrip(x, 'kelereng', i % 6, a.x + (u - .5) * w * kk, a.y - s * .02 + v * s * .12, ms * 2, false, .5, .6); } } }
+      else if (z.sprite === 'jam') { x.drawImage(sp, a.x - w / 2, a.y - s * .35, w, s * .5); x.globalAlpha = fade * .25; x.fillStyle = '#ffeb3b'; x.beginPath(); x.ellipse(a.x, a.y, w / 2, s * .13, 0, 0, 7); x.fill(); }
       else if (z.sprite === 'oli') x.drawImage(sp, a.x - w / 2, a.y - s * .1, w, s * .25);
       else if (z.sprite === 'utang') x.drawImage(sp, a.x - s * .4, a.y - s * .3, s * .8, s * .46);
       else if (z.sprite === 'kipas') { const rot = M.tick * .5; x.translate(a.x - z.owner.face * 0, a.y - s * .8); x.rotate(rot); x.drawImage(sp, -s * .45, -s * .45, s * .9, s * .9); x.rotate(-rot); for (let i = 0; i < 5; i++) { x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 3; const yy = -s * .5 + i * s * .25, off = ((M.tick * 14 + i * 40) % (w)) - w / 2; x.beginPath(); x.moveTo(off * (z.owner.x < z.x ? 1 : -1), yy); x.lineTo(off * (z.owner.x < z.x ? 1 : -1) + 40, yy); x.stroke(); } }
@@ -186,7 +220,8 @@ export class Gfx {
   drawProj(M) {
     const x = this.x, A = this.arena;
     for (const p of M.proj) {
-      const a = A.project(p.x, p.y, 0), s = A.ppm(p.x), sp = SPR[p.sprite]; if (!sp) continue;
+      const a = A.project(p.x, p.y, 0), s = A.ppm(p.x), sp = SPR[p.sprite];
+      if (this.drawFxProj(M, p, a, s)) continue; if (!sp) continue;
       let w = Math.max(p.w * s * (p.sprite === 'sonic' || p.sprite === 'wave' ? 1.5 : 1.4), 26), h = w * sp.height / sp.width;
       if (p.big) { w = p.w * s; h = w * sp.height / sp.width; }
       x.save(); x.translate(a.x, a.y); x.scale(p.vx >= 0 ? 1 : -1, 1);
@@ -197,10 +232,39 @@ export class Gfx {
       if (p.big && p.age % 3 === 0) this.parts.push(new Part({ x: a.x - Math.sign(p.vx) * w * .5, y: a.y - h * .3, vy: -80, life: 30, size: 40, color: 'rgba(60,60,60,.7)', type: 'puff' }));
     }
   }
+  drawSwings(M) {
+    const x = this.x, A = this.arena;
+    for (const w of this.swings) {
+      if (!this.frozen) w.age++; const f = M.f[w.who], F = this.fx[w.type === 'sarung' ? 'sarung' : 'sapu_fx']; if (!F || !f) { w.dead = true; continue; }
+      const k = Math.floor(w.age * F.fps / 60); if (k >= F.n) { w.dead = true; continue; }
+      const o = A.project(f.x + f.face * .4 * f.size, f.y + (w.type === 'sarung' ? 1.12 : 1.0) * f.size, 0), s = A.ppm(f.x);
+      if (w.type === 'sarung') this.drawStrip(x, 'sarung', k, o.x, o.y, w.len * s * 1.04 * (384 / 360) , f.face < 0, 10 / 384, .5);
+      else this.drawStrip(x, 'sapu_fx', k, o.x, o.y, w.len * s * 1.1, f.face < 0, 30 / 256, .5);
+    }
+    this.swings = this.swings.filter(w => !w.dead);
+  }
+  drawFxProj(M, p, a, s) {
+    const x = this.x, sp = p.sprite, fl = p.vx < 0; let name = null, frame = 0, w = 0, ay = .5;
+    if (sp === 'telur') { name = 'telur'; frame = Math.floor(p.age * .25) % 6; w = s * .62; }
+    else if (sp === 'sandal_emak') { name = 'sandal_emak'; frame = Math.floor(p.age * .3) % 4; w = s * .95; }
+    else if (sp === 'ayam') { name = 'ayam'; const air = p.y > (p.floor || 0) + .08; frame = air ? 8 + (Math.floor(p.age / 4) % 2) : Math.floor(p.age * .45) % 8; w = s * 1.45; ay = .55; }
+    else if (/^gibah\d$/.test(sp)) { name = 'gibah'; frame = +sp.slice(5); w = s * 1.5; }
+    else if (sp === 'motor') {
+      const F = this.fx.motor; if (!F) return false; const dir = p.vx >= 0 ? 1 : -1, ground = this.arena.project(p.x, 0, 0), W = p.w * s * 1.2, H = W * F.fh / F.fw;
+      this.drawStrip(x, 'motor', Math.floor(p.age * .5) % 4, ground.x, ground.y + H * .06, W, dir < 0, .5, 1);
+      if (p.rider && this.actors[p.owner.side]) { const sx = (F.seat ? F.seat[0] : .43) - .5; this.blitActor(p.owner.side, this.actors[p.owner.side], { name: 'f_ride', loop: true }, dir, p.x + dir * sx * p.w * 1.2, .28, p.owner.size, 1 / 60, null, 1); }
+      if (p.age % 4 === 0) this.parts.push(new Part({ x: ground.x - dir * W * .5, y: ground.y - H * .1, vy: -40, life: 24, size: 26, color: 'rgba(120,120,125,.7)', type: 'puff', grow: .8 }));
+      return true;
+    } else return false;
+    const F = this.fx[name]; if (!F) return false;
+    this.drawStrip(x, name, frame, a.x, a.y, w, fl && !/^gibah/.test(sp), .5, ay);
+    if (p.age % 4 === 0 && sp !== 'gibah' && !/^gibah/.test(sp)) this.parts.push(new Part({ x: a.x, y: a.y, life: 10, size: Math.max(6, w * .08), color: 'rgba(255,255,255,.5)', type: 'dot' }));
+    return true;
+  }
   drawRain(M) {
     const x = this.x, A = this.arena;
     for (const r of this.rainItems) { if (!this.frozen) r.t++; const k = r.t / r.fall; if (k >= 1) { r.dead = true; continue; } const gy = A.project(r.x, 0, 0), s = A.ppm(r.x), top = -1.2 * this.h / s * 0 - this.h * .6;
-      const y = gy.y - s * 4.2 * (1 - k * k) , sp = SPR[r.item]; x.save(); x.globalAlpha = .35 + k * .3; x.fillStyle = '#000'; x.beginPath(); x.ellipse(gy.x, gy.y + 2, s * .4 * k, s * .09 * k, 0, 0, 7); x.fill(); x.restore();
+      const y = gy.y - s * 4.2 * (1 - k * k) , sp = SPR[r.item]; if (r.item === 'uang' && this.fx.uang) { x.save(); x.globalAlpha = .35 + k * .3; x.fillStyle = '#000'; x.beginPath(); x.ellipse(gy.x, gy.y + 2, s * .3 * k, s * .07 * k, 0, 0, 7); x.fill(); x.restore(); this.drawStrip(x, 'uang', Math.floor(r.t * .3 + r.seed * 3) % 6, gy.x + Math.sin(r.t * .3 + r.seed) * s * .15, y, s * .75, false); continue; } x.save(); x.globalAlpha = .35 + k * .3; x.fillStyle = '#000'; x.beginPath(); x.ellipse(gy.x, gy.y + 2, s * .4 * k, s * .09 * k, 0, 0, 7); x.fill(); x.restore();
       x.save(); x.translate(gy.x, y); x.rotate(r.t * .2 + r.seed); const w = s * .7; x.drawImage(sp, -w / 2, -w / 2, w, w * sp.height / sp.width); x.restore(); }
     this.rainItems = this.rainItems.filter(r => !r.dead);
   }
@@ -218,6 +282,7 @@ export class Gfx {
         case 'shield': x.strokeStyle = p.color; x.lineWidth = 7 * k; x.beginPath(); x.arc(0, 0, p.size * (1.2 - k * .3), -1.3, 1.3); x.stroke(); break;
         case 'star': { const R = p.size * (.6 + .4 * k), r = R * .42; x.beginPath(); for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, rr = i % 2 ? r : R; x.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } x.closePath(); x.fillStyle = p.color; x.fill(); x.lineWidth = 5; x.strokeStyle = '#0d0b0b'; x.stroke(); break; }
         case 'slash': x.strokeStyle = p.color; x.lineWidth = 9 * k; x.beginPath(); x.moveTo(-p.size, p.size * .5); x.lineTo(p.size, -p.size * .5); x.stroke(); break;
+        case 'fxanim': { const F = this.fx[p.fxn]; if (F) { const k = Math.min(F.n - 1, Math.floor(p.age * F.fps / 60)); x.rotate(-p.rot); this.drawStrip(x, p.fxn, k, 0, 0, p.size, !!p.flip, .5, p.ay == null ? .5 : p.ay); } break; }
         case 'stampspr': { const sp = SPR.stamp, s = p.size * (1.4 - k * .4); x.drawImage(sp, -s / 2, -s / 2, s, s); break; }
       }
       x.restore();

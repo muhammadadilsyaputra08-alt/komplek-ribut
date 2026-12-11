@@ -4,13 +4,14 @@ const {chromium}=require('playwright');const fs=require('fs');
 await p.setContent(`<body style="margin:0;background:transparent"><canvas id=c></canvas></body>`);
 await p.addScriptTag({content:fs.readFileSync('web/lib/ucs.js','utf8')});
 const out=await p.evaluate(()=>{
- const R=['pak_rt','satpam','mak_ipeh','bang_bogar','kang_cukur','anak_kos','wibu_akut','purnomo','kang_bengkel','emak_marpuah'];
- const COL={pak_rt:'#c8a14b',satpam:'#2c4f8a',mak_ipeh:'#e1749c',bang_bogar:'#4a5568',kang_cukur:'#c9302c',anak_kos:'#6c7a89',wibu_akut:'#d63a8c',purnomo:'#6aa84f',kang_bengkel:'#2e6fb0',emak_marpuah:'#2aa198'};
+ const R=['pak_rt','satpam','mak_ipeh','bang_bogar','kang_cukur','anak_kos','wibu_akut','purnomo','kang_bengkel','emak_marpuah','bocil','emak','bapak'];
+ const COL={pak_rt:'#c8a14b',satpam:'#2c4f8a',mak_ipeh:'#e1749c',bang_bogar:'#4a5568',kang_cukur:'#c9302c',anak_kos:'#6c7a89',wibu_akut:'#d63a8c',purnomo:'#6aa84f',kang_bengkel:'#2e6fb0',emak_marpuah:'#2aa198',bocil:'#4a90d9',emak:'#d9578a',bapak:'#3d5a80'};
  const res={};
+ function headFit(id,S){const cfg=UG.CAST[id],size=cfg.size||1,ry=cfg.proportions.headRy||108,c=document.createElement('canvas');c.width=600;c.height=1100;const x=c.getContext('2d');const a=UG.create(id,{x:300,groundY:1000,scale:1,secondary:false});a.autoIdle=false;a.update(.3);a.draw(x);const d=x.getImageData(0,0,600,1100).data;let top=1100;for(let i=3;i<d.length;i+=4)if(d[i]>20){top=(i>>2)/600|0;break}const k=S*.56/(2*ry*size);return{scale:k,groundY:S*.06+(1000-top)*k}}
  function portrait(id,S){const c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');
   const g=x.createRadialGradient(S*.5,S*.35,10,S*.5,S*.5,S*.8);g.addColorStop(0,'#fff4d6');g.addColorStop(.35,COL[id]);g.addColorStop(1,'#1a100c');x.fillStyle=g;x.fillRect(0,0,S,S);
   x.strokeStyle='rgba(255,255,255,.18)';x.lineWidth=S/42;for(let i=0;i<14;i++){const a=i/14*6.28;x.beginPath();x.moveTo(S/2,S*.42);x.lineTo(S/2+Math.cos(a)*S,S*.42+Math.sin(a)*S);x.stroke()}
-  const size=UG.CAST[id].size||1,H=S*1.72,a=UG.create(id,{x:S/2,groundY:S*.46+H*.72,scale:H/(790*size),secondary:false});a.autoIdle=false;a.update(.3);a.setEmotion('santai');a.update(.3);a.draw(x);
+  const fit=headFit(id,S),a=UG.create(id,{x:S/2,groundY:fit.groundY,scale:fit.scale,secondary:false});a.autoIdle=false;a.update(.3);a.setEmotion('santai');a.update(.3);a.draw(x);
   x.lineWidth=S/32;x.strokeStyle='#0d0b0b';x.strokeRect(0,0,S,S);return c}
  for(const id of R)res['portrait_'+id]=portrait(id,256).toDataURL();
  // logo
@@ -33,7 +34,7 @@ const out=await p.evaluate(()=>{
  const F=document.createElement('canvas');F.width=F.height=432;const fx=F.getContext('2d');const b2=UG.create('emak_marpuah',{x:216,groundY:216+.74*500,scale:500/790,secondary:false});b2.autoIdle=false;b2.setPose('angry_stance',{duration:0});b2.update(.5);b2.setEmotion('marah');b2.update(.3);b2.draw(fx);res.icon_fg=F.toDataURL();
  // poster roster
  const P=document.createElement('canvas');P.width=2000;P.height=700;const px=P.getContext('2d');const pg=px.createLinearGradient(0,0,0,700);pg.addColorStop(0,'#f6c98a');pg.addColorStop(1,'#b88a5c');px.fillStyle=pg;px.fillRect(0,0,2000,700);px.fillStyle='#8a8378';px.fillRect(0,610,2000,90);
- R.forEach((id,i)=>{const a=UG.create(id,{x:120+i*195,groundY:640,scale:.62,secondary:false});a.autoIdle=false;a.update(.3);a.draw(px)});res.roster=P.toDataURL();
+ R.forEach((id,i)=>{const a=UG.create(id,{x:90+i*150,groundY:640,scale:.5,secondary:false});a.autoIdle=false;a.update(.3);a.draw(px)});res.roster=P.toDataURL();
  return res});
 for(const k in out){const buf=Buffer.from(out[k].split(',')[1],'base64');
  if(k.startsWith('portrait_'))fs.writeFileSync('web/assets/ui/'+k+'.png',buf);else if(k==='logo')fs.writeFileSync('web/assets/ui/logo.png',buf);else if(k==='roster')fs.writeFileSync('web/assets/ui/roster_poster.png',buf);else fs.writeFileSync('tools/'+k+'.png',buf)}

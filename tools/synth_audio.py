@@ -77,6 +77,20 @@ S['bell']=sum(np.sin(2*np.pi*f*t_(1.2))*env(int(SR*1.2),.001,.5/(i+1))*(.6/(i+1)
 S['count']=beep(520,.15,'sin',.6)
 S['win']=np.concatenate([beep(f,.12,'sq',.4) for f in (523,659,784,1046,784,1046)]+[beep(1318,.5,'sq',.4)])
 S['lose']=np.concatenate([beep(f,.18,'sq',.4) for f in (392,370,349,330)]+[beep(262,.6,'saw',.4)])
+
+# ── SFX keluarga (kelereng, ketapel, ayam, motor, uang, gosip, sarung, perut, sapu, tawa)
+def tick(f,d=.05,g=.5): return sweep(f,f*.7,d)*env(int(SR*d),.0005,d*.4)*g
+S['marbles']=np.concatenate([pad(tick(2200+int(rng.integers(0,1200)),.05,.5),int(SR*(.035+rng.random()*.03))) for _ in range(9)])
+S['splat']=mix(lp(noise(.3),1800)*env(int(SR*.3),.002,.12)*.9,sweep(300,90,.2)*env(int(SR*.2),.001,.1)*.6,bp(noise(.3),1500,6000)*env(int(SR*.3),.001,.05)*.4)
+S['sling']=mix(sweep(250,900,.18,'saw')*env(int(SR*.18),.002,.1)*.35,pad(sweep(900,300,.12)*env(int(SR*.12),.001,.06)*.4,int(SR*.3)))
+def cluck(f0,d=.18): return sweep(f0,f0*1.6,d,'saw')*env(int(SR*d),.005,d*.4)*.4+bp(noise(d),900,3000)*env(int(SR*d),.01,d*.4)*.3
+S['chicken']=np.concatenate([cluck(520),np.zeros(int(SR*.05)),cluck(600,.14),np.zeros(int(SR*.04)),cluck(560,.2),cluck(700,.25)])
+S['motor']=mix((signal.sawtooth(2*np.pi*np.cumsum(np.linspace(55,160,int(SR*1.4))+6*np.sin(2*np.pi*14*t_(1.4)))/SR)+bp(noise(1.4),120,1200)*.7)*env(int(SR*1.4),.05,1.2,.4)*.55,pad(sweep(420,420,.35,'sq')*env(int(SR*.35),.01,.3)*.18,int(SR*1.4)))
+S['money']=np.concatenate([pad(mix(hp(noise(.07),4500)*env(int(SR*.07),.002,.03)*.5,tick(3000+int(rng.integers(0,1500)),.04,.3)),int(SR*.12)) for _ in range(10)])
+S['gossip']=mix(*[pad(bp(noise(.14),400+k*90,1800+k*150)*env(int(SR*.14),.02,.06)*.7,int(SR*(.1*k+.14))) if False else np.concatenate([np.zeros(int(SR*.11*k)),bp(noise(.14),400+k*90,1800+k*150)*env(int(SR*.14),.02,.06)*.7]) for k in range(6)])
+S['whip']=mix(hp(noise(.12),2500)*env(int(SR*.12),.001,.03)*.8,sweep(1800,400,.12)*env(int(SR*.12),.001,.05)*.4,pad(lp(noise(.2),700)*env(int(SR*.2),.001,.05)*.5,int(SR*.12)))
+S['belly']=mix(sweep(260,90,.35)*env(int(SR*.35),.002,.18)*.9,sweep(90,50,.35)*env(int(SR*.35),.04,.2)*.8,lp(noise(.3),500)*env(int(SR*.3),.002,.06)*.4)
+S['broom']=mix(bp(noise(.22),600,4500)*env(int(SR*.22),.08,.09)*.7,pad(hit(.15,170,.6,900),int(SR*.22))*.6)
 for k,v in S.items(): save(k,v,.85)
 # ── Suara karakter: sintesis formant (pitch di-shift per karakter saat runtime)
 V={'a':(800,1200,2600),'o':(500,900,2500),'e':(550,1900,2600),'i':(300,2300,3000),'u':(320,800,2500)}
@@ -89,6 +103,7 @@ def shout(vow,d,f0a,f0b,e=(.01,.25)): return voice(vow,d,f0a,f0b,.2)*env(int(SR*
 Vx={'v_atk':shout('a',.28,200,150),'v_hit':shout('e',.3,260,150),'v_ko':shout('o',.9,220,70,(.01,.5)),
     'v_ult':np.concatenate([shout('a',.35,150,200),shout('i',.5,230,260,(.01,.4))]),'v_win':np.concatenate([shout('a',.2,170,200),shout('o',.2,200,220),shout('a',.45,220,170,(.01,.5))]),
     'v_guard':shout('u',.22,190,160),'v_intro':np.concatenate([shout('e',.2,180,210),shout('a',.35,210,170)])}
+Vx['v_laugh']=np.concatenate([shout('a',.09,380,340)*(1-.12*i) if True else 0 for i in range(1)]+[np.concatenate([np.zeros(int(SR*.03)),shout('a',.09,380+30*i,330,(.005,.3))*(1-.1*i)]) for i in range(6)])
 for k,v in Vx.items(): save(k,v,.9)
 # ── Musik (loop) — tangga nada hijaz/harmonik minor, kendang dangdut, bass, lead square
 def midi(n): return 440*2**((n-69)/12)

@@ -196,6 +196,64 @@ define('emak_marpuah', 'Emak Marpuah', 'The Final Authority — All-Rounder / Pr
   style: { hair: 'marpuah', top: 'plain', bottom: 'daster', shoes: 'sandal', accessories: ['sandalHold', 'wajan'] },
   rest: { head: { rot: 4 }, torso: { lean: -3 }, face: { lidL: .05, lidR: .05, smile: -.4, skew: 0, browAng: 20, mouthW: 1 }, legL: { x: -60 }, legR: { x: 60 } }, voice: 'lantang dan penuh emosi' });
 
-UG.KOMPLEK_ROSTER = ['pak_rt','satpam','mak_ipeh','bang_bogar','kang_cukur','anak_kos','wibu_akut','purnomo','kang_bengkel','emak_marpuah'];
+
+/* ───────── TAMBAHAN: KELUARGA KOMPLEK (Bocil, Emak, Bapak) ───────── */
+H.bocil = { front(ctx, ch, v) {
+  hairShape(ctx, ch, v === 'back' ? [[-1,-.1,1],[-.9,-1],[-.2,-1.25],[.6,-1.1],[1,-.5],[1.04,-.1,1],[.4,.2],[-.4,.2]]
+    : [[-1.06,.2,1],[-1.12,-.5],[-.8,-1.0],[-.3,-1.2],[0,-1.34],[.4,-1.14],[.9,-.95],[1.14,-.4],[1.06,.2,1],[.86,-.34],[.4,-.6],[0,-.5],[-.4,-.62],[-.86,-.3]]);
+} };
+H.emakbun = {
+  back(ctx, ch) { shape(ctx, ch, ellipsePts(0, -ch.cfg.proportions.headRy * 1.38, 56, 48, 12), pal(ch).hair); },
+  front(ctx, ch, v) {
+    hairShape(ctx, ch, v === 'back' ? [[0,-1.1],[.9,-.7],[1.1,0],[.8,.65],[0,.8],[-.8,.65],[-1.1,0],[-.9,-.7]]
+      : [[-1.04,.2,1],[-1.08,-.4],[-.75,-.95],[0,-1.1],[.75,-.95],[1.08,-.4],[1.04,.2,1],[.84,-.3],[.4,-.62],[0,-.7],[-.4,-.62],[-.84,-.3]]);
+    shape(ctx, ch, ellipsePts(0, -ch.cfg.proportions.headRy * 1.38, 56, 48, 12), pal(ch).hair);
+    if (v !== 'back') { line(ctx, [[-34, -ch.cfg.proportions.headRy*1.55], [34, -ch.cfg.proportions.headRy*1.2]], 6, '#f4c95d'); dot(ctx, 34, -ch.cfg.proportions.headRy*1.2, 7, 7, '#e05759'); }
+  } };
+H.bapak = { front(ctx, ch, v) {
+  hairShape(ctx, ch, v === 'back' ? [[-1,-.1,1],[-.9,-1],[0,-1.2],[.9,-1],[1,-.1,1],[.4,.2],[-.4,.2]]
+    : [[-1.04,.15,1],[-1.08,-.5],[-.75,-1.0],[0,-1.2],[.75,-1.0],[1.08,-.5],[1.04,.15,1],[.82,-.4],[0,-.72],[-.82,-.4]]);
+} };
+A.tongue = { face(ctx, ch, v) { if (v === 'back') return; const x = faceX(ch, v), ry = ch.cfg.proportions.headRy;
+  shape(ctx, ch, [[x-6,.42*ry,1],[x+26,.42*ry,1],[x+26,.66*ry],[x+10,.76*ry],[x-6,.66*ry]], '#ee7f93', 4); } };
+A.starTee = { body(ctx, ch, v) { if (v === 'back') return; const { T } = dims(ch), c = [0, -T * .5], pts = [];
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 11 : 26; pts.push([c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r, 1]); }
+  shape(ctx, ch, pts, '#f4c95d', 4); } };
+A.ketapel = { body(ctx, ch, v) { if (v === 'back') return; const { h } = dims(ch);
+  line(ctx, [[h-26,-8],[h-16,34]], 8, '#6b3f26'); line(ctx, [[h-16,34],[h-34,54]], 7, '#6b3f26'); line(ctx, [[h-16,34],[h+4,54]], 7, '#6b3f26'); line(ctx, [[h-34,54],[h+4,54]], 4, '#e05759'); } };
+A.snackBag = { body(ctx, ch, v) { const { T } = dims(ch); line(ctx, [[-30,-T+4],[24,-T*.3]], 7, pal(ch).outline);
+  shape(ctx, ch, [[8,-T*.34,1],[46,-T*.34,1],[44,-T*.34+34],[10,-T*.34+34]], '#e05759', 5); dot(ctx, 27, -T*.34+16, 7, 7, '#f4c95d'); } };
+A.florals = { body(ctx, ch, v) { if (v === 'back') return; const { T } = dims(ch);
+  [[-30,-T*.5,'#f4c95d'],[24,-T*.34,'#fdfaf9'],[-6,-T*.16,'#f4c95d'],[34,-T*.7,'#f4c95d'],[-36,-T*.2,'#fdfaf9'],[10,-T*.62,'#fdfaf9']].forEach(([x,y,c]) => { dot(ctx, x, y, 9, 9, c); dot(ctx, x, y, 3.5, 3.5, '#d9425c'); }); } };
+A.sapu = { behind(ctx, ch) { const { T, s } = dims(ch);
+  line(ctx, [[s+22,-T*.1],[s+74,-T-70]], 9, '#8a5a3b'); shape(ctx, ch, [[s+6,-T*.1-6,1],[s+44,-T*.1-14,1],[s+52,40],[s-4,40]], '#d9b36a', 5); } };
+A.shades = { face(ctx, ch, v) { if (v === 'back') return; const fx = faceX(ch, v), xs = v === 'side' ? [fx] : [fx - 38, fx + 38];
+  for (const x of xs) shape(ctx, ch, ellipsePts(x, 6, 36, 24, 10), '#161616', 5);
+  if (xs.length > 1) line(ctx, [[fx - 8, 2], [fx + 8, 2]], 6, pal(ch).outline); } };
+A.sarungPlaid = { body(ctx, ch, v) { const { h } = dims(ch);
+  shape(ctx, ch, [[-h-2,-16,1],[h+2,-16,1],[h+12,128],[-h-12,128]], '#3d5a80', 6);
+  if (v === 'back') return;
+  for (let i = -3; i <= 3; i++) line(ctx, [[i * h * .28, -10], [i * h * .34, 122]], 4, 'rgba(255,255,255,.5)');
+  for (const y of [28, 76]) line(ctx, [[-h, y], [h, y]], 4, 'rgba(255,255,255,.5)'); } };
+A.feedPouch = { body(ctx, ch, v) { const { h } = dims(ch); if (v === 'back') return;
+  shape(ctx, ch, [[-h-30,-8,1],[-h+14,-8,1],[-h+16,36],[-h-30,38]], '#c9a05a', 5); dot(ctx, -h-8, 12, 6, 5, '#f4c95d'); dot(ctx, -h-16, 22, 4, 4, '#f4c95d'); } };
+
+define('bocil', 'Bocil Komplek', 'The Little Menace — Rushdown / Trapper', { size: .68, archetype: 'Rushdown / Trapper', tagline: 'Aku panggil Emak nanti!',
+  palette: col('#4a90d9', '#3a74b0', '#d9a43a', '#2a1d18', '#e05759', '#e05759', skin('#fbe0c8', '#e5bd9b')),
+  proportions: { headRx: 124, headRy: 114, shoulderW: 36, hemW: 46, waistW: 42, torso: 120, neck: 92, hipW: 24, limbW: 12, armW: 16, sleeveW: 28, pantW: 34, footLen: .85, outline: 7 }, bones: { thigh: 86, shin: 86, upperArm: 72, foreArm: 72 },
+  style: { hair: 'bocil', top: 'tee', bottom: 'shorts', shoes: 'sandal', accessories: ['cheekBlush', 'tongue', 'starTee', 'snackBag', 'ketapel'] },
+  rest: { head: { rot: -6 }, torso: { lean: 4 }, face: { lidL: 0, lidR: 0, smile: 1, skew: .3, browAng: -6, mouthW: 1 }, legL: { x: -34 }, legR: { x: 34 } }, voice: 'cempreng, sombong, mudah panik' });
+define('emak', 'Emak', 'The Neighborhood Commander — Zoner / Controller', { size: 1.0, archetype: 'Zoner / Controller', tagline: 'EH, KAMU TAHU GAK?!',
+  palette: col('#d9578a', '#b8426f', '#7a3b52', '#1f1612', '#f4c95d', '#7aa6d9', skin('#f8dcc4', '#dfb99a')),
+  proportions: { headRx: 116, headRy: 108, shoulderW: 62, hemW: 86, belly: 18, waistW: 76, armOut: 14 }, bones: { thigh: 118, shin: 118 },
+  style: { hair: 'emakbun', top: 'plain', bottom: 'daster', shoes: 'sandal', accessories: ['florals', 'pouch', 'sapu'] },
+  rest: { head: { rot: 3 }, torso: { lean: -2 }, face: { lidL: .1, lidR: .1, smile: -.6, skew: 0, browAng: 26, mouthW: 1.1 }, legL: { x: -54 }, legR: { x: 54 } }, voice: 'cerewet, galak, suka gibah' });
+define('bapak', 'Bapak', 'The Relaxed Heavyweight — Heavy / Summoner', { size: 1.1, archetype: 'Heavy / Summoner', tagline: 'Lha, terus sekarang disuruh berantem?',
+  palette: col('#f2f0ee', '#d4d0cb', '#3d5a80', '#1a1512', '#c9a05a', '#7a5a3b', skin('#f1cba8', '#d6a981')),
+  proportions: { headRx: 110, headRy: 104, shoulderW: 76, hemW: 94, belly: 40, waistW: 92, torso: 196, neck: 100, limbW: 20, armW: 30, sleeveW: 46, armOut: 24, pantW: 64, footLen: 1.15, outline: 8 }, bones: { thigh: 112, shin: 112 },
+  style: { hair: 'bapak', top: 'tee', bottom: 'shorts', shoes: 'sandal', accessories: ['shades', 'sarungPlaid', 'feedPouch', 'stubble'] },
+  rest: { torso: { lean: -5 }, head: { rot: -3 }, face: { lidL: .8, lidR: .8, smile: .3, skew: .1, mouthW: .8 }, legL: { x: -62 }, legR: { x: 62 } }, voice: 'berat, tenang, singkat' });
+
+UG.KOMPLEK_ROSTER = ['pak_rt','satpam','mak_ipeh','bang_bogar','kang_cukur','anak_kos','wibu_akut','purnomo','kang_bengkel','emak_marpuah','bocil','emak','bapak'];
 console.info('[KOMPLEK RIBUT] cast', UG.KOMPLEK_ROSTER.length);
 })(window.UG);

@@ -52,7 +52,7 @@ export class AI {
   decide(m, me, opp, dist) {
     const L = this.L, r = this.rng, hasProj = me.def.specials.some((s, i) => s.kind === 'proj' && me.cd[i] <= 0);
     const crawl = me.st.stance === 'crawl';
-    const preferRange = ['pak_rt', 'mak_ipeh', 'wibu_akut', 'anak_kos', 'emak_marpuah', 'satpam'].includes(me.id);
+    const preferRange = ['pak_rt', 'mak_ipeh', 'wibu_akut', 'anak_kos', 'emak_marpuah', 'satpam', 'emak'].includes(me.id);
     if (opp.state === 'down' || opp.state === 'getup') { this.plan = dist > 1.4 ? 'approach' : 'poke'; return; }
     if (r() < .06 && !crawl) { this.plan = 'jumpin'; return; }
     if (dist > 5 && hasProj && r() < L.special) { this.plan = 'special'; return; }

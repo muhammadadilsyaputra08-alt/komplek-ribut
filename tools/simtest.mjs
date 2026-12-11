@@ -1,7 +1,7 @@
 import { ROSTER, TUNE } from '../src/data.js';
 import { Match, mulberry32 } from '../src/combat.js';
 import { AI } from '../src/ai.js';
-const SIZE={pak_rt:1.02,satpam:1.1,mak_ipeh:.88,bang_bogar:1.16,kang_cukur:.98,anak_kos:.96,wibu_akut:.98,purnomo:.86,kang_bengkel:1.04,emak_marpuah:1};
+const SIZE={pak_rt:1.02,satpam:1.1,mak_ipeh:.88,bang_bogar:1.16,kang_cukur:.98,anak_kos:.96,wibu_akut:.98,purnomo:.86,kang_bengkel:1.04,emak_marpuah:1,bocil:.68,emak:1,bapak:1.1};
 const lvl=+process.argv[2]||3; const only=process.argv[3];
 let bad=0, total=0, ticksSum=0, wins={}, kinds={}, unfinished=0, evCount={};
 const t0=Date.now();

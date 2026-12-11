@@ -1,0 +1,138 @@
+{
+  "id": "bocil",
+  "name": "Bocil Komplek",
+  "role": "The Little Menace — Rushdown / Trapper",
+  "game": "KOMPLEK RIBUT",
+  "status": "DESAIN v01 — menunggu Design Approval",
+  "size": 0.68,
+  "archetype": "Rushdown / Trapper",
+  "tagline": "Aku panggil Emak nanti!",
+  "palette": {
+    "outline": "#0d0b0b",
+    "hair": "#2a1d18",
+    "skin": "#fbe0c8",
+    "skinShade": "#e5bd9b",
+    "shirt": "#4a90d9",
+    "shirtShade": "#3a74b0",
+    "pants": "#d9a43a",
+    "pantsShade": "#262626",
+    "shoeRed": "#e05759",
+    "shoeWhite": "#fcf7f2",
+    "limb": "#0d0b0b",
+    "mouth": "#8e2a2c",
+    "tongue": "#e86a6c",
+    "tear": "#9fd4f2",
+    "blush": "rgba(224,87,89,.35)",
+    "shadow": "rgba(20,16,24,.28)",
+    "accent": "#e05759"
+  },
+  "proportions": {
+    "headRx": 124,
+    "headRy": 114,
+    "neck": 92,
+    "torso": 120,
+    "shoulderW": 36,
+    "hipW": 24,
+    "waistW": 42,
+    "hemW": 46,
+    "limbW": 12,
+    "outline": 7,
+    "hipHeight": 298,
+    "ankleH": 34,
+    "stanceW": 70,
+    "sleeve": 64,
+    "sleeveW": 28,
+    "pantLen": 0.68,
+    "pantW": 34,
+    "footLen": 0.85,
+    "armW": 16
+  },
+  "bones": {
+    "upperArm": 72,
+    "foreArm": 72,
+    "thigh": 86,
+    "shin": 86
+  },
+  "pivots": {
+    "pelvis": "root+hipHeight",
+    "neck": "torsoTop",
+    "shoulder": "torso 0.84 ±shoulderW",
+    "hip": "pelvis ±hipW",
+    "head": "neck+neck"
+  },
+  "limits": {
+    "shoulder": [
+      -75,
+      200
+    ],
+    "elbow": [
+      0,
+      155
+    ],
+    "hip": [
+      -110,
+      125
+    ],
+    "knee": [
+      0,
+      158
+    ],
+    "wrist": [
+      -80,
+      80
+    ],
+    "ankle": [
+      -45,
+      45
+    ],
+    "torso": [
+      -60,
+      100
+    ],
+    "neck": [
+      -35,
+      35
+    ],
+    "head": [
+      -45,
+      45
+    ]
+  },
+  "style": {
+    "hair": "bocil",
+    "top": "tee",
+    "bottom": "shorts",
+    "shoes": "sandal",
+    "accessories": [
+      "cheekBlush",
+      "tongue",
+      "starTee",
+      "snackBag",
+      "ketapel"
+    ]
+  },
+  "rest": {
+    "head": {
+      "rot": -6
+    },
+    "torso": {
+      "lean": 4
+    },
+    "face": {
+      "lidL": 0,
+      "lidR": 0,
+      "smile": 1,
+      "skew": 0.3,
+      "browAng": -6,
+      "mouthW": 1
+    },
+    "legL": {
+      "x": -34
+    },
+    "legR": {
+      "x": 34
+    }
+  },
+  "holding": {},
+  "voice": "cempreng, sombong, mudah panik"
+}

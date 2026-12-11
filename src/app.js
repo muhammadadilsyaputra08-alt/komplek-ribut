@@ -28,7 +28,7 @@ async function boot() {
     for (const r of ROSTER) portraits[r.id] = makePortrait(r.id);
     prog(.25, 'Membangun arena Gang Komplek…');
     arena = new Arena($('#gl')); gfx = new Gfx($('#fx'), arena); arena.onSfx = n => sound.play(n === 'horn' ? 'engine' : n, { vol: .5 });
-    await arena.load('assets/arena/AR_GangKomplek.glb'); prog(.9, 'Hampir siap…');
+    await gfx.loadFx('assets/fx/'); await arena.load('assets/arena/AR_GangKomplek.glb'); prog(.9, 'Hampir siap…');
     resize(); addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 200));
     input.onPause = () => { if (S && !S.demo) togglePause(); };
     startDemo(); prog(1, 'Siap!');
@@ -43,11 +43,18 @@ function resize() {
 }
 
 /* ───────────────── PORTRAIT (dibuat dari engine UCS) ───────────────── */
+function headFit(id, S) {
+  const cfg = UG.CAST[id], size = cfg.size || 1, ry = cfg.proportions.headRy || 108, c = document.createElement('canvas'); c.width = 600; c.height = 1100; const x = c.getContext('2d');
+  const a = UG.create(id, { x: 300, groundY: 1000, scale: 1, secondary: false }); a.autoIdle = false; a.update(.3); a.draw(x);
+  const d = x.getImageData(0, 0, 600, 1100).data; let top = 1100; for (let i = 3; i < d.length; i += 4) if (d[i] > 20) { top = (i >> 2) / 600 | 0; break; }
+  const k = S * .56 / (2 * ry * size);                     // kepala ≈ 56% tinggi potret
+  return { scale: k, groundY: S * .06 + (1000 - top) * k };
+}
 function makePortrait(id, S = 256) {
   const d = BY_ID[id], c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
   const g = x.createRadialGradient(S * .5, S * .35, 10, S * .5, S * .5, S * .8); g.addColorStop(0, '#fff4d6'); g.addColorStop(.35, d.color); g.addColorStop(1, '#1a100c'); x.fillStyle = g; x.fillRect(0, 0, S, S);
   x.strokeStyle = 'rgba(255,255,255,.18)'; x.lineWidth = 6; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; x.beginPath(); x.moveTo(S / 2, S * .42); x.lineTo(S / 2 + Math.cos(a) * S, S * .42 + Math.sin(a) * S); x.stroke(); }
-  const size = UG.CAST[id].size || 1, H = S * 1.72, a = UG.create(id, { x: S / 2, groundY: S * .46 + H * .72, scale: H / (790 * size), secondary: false });
+  const fit = headFit(id, S), a = UG.create(id, { x: S / 2, groundY: fit.groundY, scale: fit.scale, secondary: false });
   a.autoIdle = false; a.update(.3); a.setEmotion('santai'); a.update(.3); a.draw(x);
   x.lineWidth = 8; x.strokeStyle = '#0d0b0b'; x.strokeRect(0, 0, S, S); return c.toDataURL('image/png');
 }
@@ -69,7 +76,7 @@ function makeSession(cfg) {
 
 /* ───────────────── SESI PERTANDINGAN ───────────────── */
 function startMatch(cfg) {
-  hideAll(); const s = makeSession(cfg); S = s; s.cfg = cfg; arena.resetProps(); arena.camX = 0; gfx.parts = []; gfx.texts = []; gfx.cut = null; gfx.rainItems = [];
+  hideAll(); const s = makeSession(cfg); S = s; s.cfg = cfg; arena.resetProps(); arena.camX = 0; gfx.parts = []; gfx.texts = []; gfx.swings = []; gfx.cut = null; gfx.rainItems = [];
   gfx.setActors(...s.actors); buildHud(s);
   const humans = [!cfg.ai[0], !cfg.ai[1]];
   touchEl.innerHTML = ''; pads = null;
@@ -153,6 +160,7 @@ function handleEvent(s, e) {
     case 'matchEnd': { const hw = !s.cfg.ai[e.winner]; sound.play(hw ? 'win' : 'lose'); break; }
     case 'hit': { const hs = [!s.cfg.ai[0], !s.cfg.ai[1]]; if (e.who >= 0 && hs[e.who]) haptic(e.power * 14); else if (e.who >= 0 && hs[1 - e.who]) haptic(8); break; }
     case 'rage': haptic(60); break;
+    case 'cine_start': if (M.f[e.who].def.ult.assist) sound.play('v_laugh', { voice: true, rate: M.f[e.who].def.voice.pitch * .7 }); break;
   }
 }
 
@@ -188,7 +196,7 @@ function showSelect(mode, humans2) {
   selState = { mode, two: !!humans2, turn: 0, p: [null, null], cur: 0, diff: settings.diff || 2 };
   const title = { versus: humans2 ? 'VERSUS 2 PEMAIN' : 'VERSUS CPU', story: 'STORY — KONFLIK KOMPLEK', survival: 'SURVIVAL', training: 'LATIHAN', tournament: 'TURNAMEN WARGA' }[mode];
   show('sel', `<div class="top"><button class="btn sm ghost" data-act="back">‹ Kembali</button><h2 class="t">${title}</h2><div class="bar2" id="diffbar">${mode === 'training' || humans2 ? '' : `<div class="seg">${['Mudah', 'Normal', 'Sulit'].map((l, i) => `<button data-act="diff" data-v="${i + 1}" class="${selState.diff === i + 1 ? 'on' : ''}">${l}</button>`).join('')}</div>`}<button class="btn sm teal" id="go" data-act="go" disabled>MULAI</button></div></div>
-    <div class="body"><div class="pv panel" id="pv0"></div><div class="grid panel">${ROSTER.map((r, i) => `<button class="cell" data-act="pickc" data-i="${i}"><img src="${portraits[r.id]}"><span class="n">${r.name}</span></button>`).join('')}</div><div class="pv panel" id="pv1"></div></div>
+    <div class="body"><div class="pv panel" id="pv0"></div><div class="grid panel">${ROSTER.map((r, i) => `<button class="cell" data-act="pickc" data-i="${i}"><img src="${portraits[r.id]}"><span class="n">${r.name}</span></button>`).join('')}<button class="cell rnd" data-act="pickc" data-i="-1"><b>?</b><span class="n">ACAK</span></button></div><div class="pv panel" id="pv1"></div></div>
     <div class="t" id="hint" style="text-align:center;font-size:clamp(10px,2.4vh,15px);color:var(--yel)"></div>`);
   refreshSel(); selPreviewLoop(true);
 }
@@ -269,7 +277,7 @@ function begin() {
   const others = ROSTER.filter(r => r.id !== a).map(r => r.id);
   if (mode === 'versus') { const b = s.p[1] != null ? ROSTER[s.p[1]].id : pick(ROSTER).id; launch({ mode, p1: a, p2: b, ai: [null, s.two ? null : s.diff] }); }
   else if (mode === 'training') launch({ mode, p1: a, p2: s.p[1] != null ? ROSTER[s.p[1]].id : pick(others), ai: [null, 1], training: true, dummy: 'stand', skipVS: true, rounds: 99 });
-  else if (mode === 'story') { const order = others.slice().sort((x, y) => (x === 'emak_marpuah') - (y === 'emak_marpuah') || ROSTER.findIndex(r => r.id === x) - ROSTER.findIndex(r => r.id === y)); if (a === 'emak_marpuah') order.push(order.splice(order.indexOf('pak_rt'), 1)[0]); storyState = { a, order, i: 0, diff: s.diff }; storyDialog(); }
+  else if (mode === 'story') { const boss = a === 'emak_marpuah' ? 'pak_rt' : 'emak_marpuah'; const order = others.filter(x => x !== boss).sort(() => Math.random() - .5).slice(0, 8); order.push(boss); storyState = { a, order, i: 0, diff: s.diff }; storyDialog(); }
   else if (mode === 'survival') { survState = { a, wins: 0, hp: null, diff: s.diff }; survNext(); }
   else if (mode === 'tournament') { const pool = others.slice().sort(() => Math.random() - .5).slice(0, 7); const slots = [a, ...pool].sort(() => Math.random() - .5); tourState = { a, rounds: [slots], r: 0, diff: s.diff }; tourShow(); }
 }
@@ -303,7 +311,7 @@ const onAct = e => {
     case 'mode': { const m = b.dataset.m; if (m === 'versus') { show('vsmode', `<div style="display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;width:100%"><h2 class="t" style="color:var(--yel)">VERSUS</h2><button class="btn" data-act="vs1">Lawan CPU</button><button class="btn teal" data-act="vs2">2 Pemain (satu layar)</button><button class="btn ghost sm" data-act="menu">‹ Kembali</button></div>`); } else showSelect(m, false); break; }
     case 'vs1': showSelect('versus', false); break; case 'vs2': showSelect('versus', true); break;
     case 'menu': case 'back': showMenu(); selPreviewLoop(false); break;
-    case 'pickc': { const i = +b.dataset.i, s = selState; if (s.two) { if (s.p[0] == null || s.turn === 0) { s.p[0] = i; s.turn = 1; } else { s.p[1] = i; } } else if (s.p[0] == null || s.mode !== 'versus') s.p[0] = i; else s.p[1] = i; if (!s.two && s.mode === 'versus' && s.p[0] != null && s.p[0] !== i && s.p[1] == null && false) {} refreshSel(); sound.play('ui_select'); sound.voice('intro', ROSTER[i]); break; }
+    case 'pickc': { let i = +b.dataset.i; if (i < 0) i = rnd(ROSTER.length); const s = selState; if (s.two) { if (s.p[0] == null || s.turn === 0) { s.p[0] = i; s.turn = 1; } else { s.p[1] = i; } } else if (s.p[0] == null || s.mode !== 'versus') s.p[0] = i; else s.p[1] = i; if (!s.two && s.mode === 'versus' && s.p[0] != null && s.p[0] !== i && s.p[1] == null && false) {} refreshSel(); sound.play('ui_select'); sound.voice('intro', ROSTER[i]); break; }
     case 'diff': selState.diff = +b.dataset.v; b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); break;
     case 'go': begin(); break;
     case 'moves': showMoves(screen === 'menu' || screen === 'sel' ? 'menu' : 'pause-back'); if (S && S.paused) ui._mvBack = 'pause-back'; break;

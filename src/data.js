@@ -172,7 +172,7 @@ export const ROSTER = [
       steps: seq(8, 290, 9, ['sendal', 'stamp', 'sonic', 'boom'], ['hit_m', 'clang', 'scream', 'hit_h'], 16), launch: { kb: 7, ky: 7 } } }
 ];
 
-export const BY_ID = Object.fromEntries(ROSTER.map(c => [c.id, c]));
+export let BY_ID = Object.fromEntries(ROSTER.map(c => [c.id, c]));
 
 /* ───── Rivalitas (PRD §9) ───── */
 export const RIVAL = {
@@ -207,3 +207,62 @@ export const MODES = [
   { id: 'training', name: 'LATIHAN', sub: 'Asah gerak & kombo' },
   { id: 'tournament', name: 'TURNAMEN', sub: 'Bracket warga' }
 ];
+
+/* ───── KELUARGA KOMPLEK (Bocil · Emak · Bapak) ───── */
+ROSTER.push(
+  { id: 'bocil', name: 'Bocil Komplek', title: 'The Little Menace', arch: 'Rushdown / Trapper', color: '#4a90d9', accent: '#e05759',
+    stats: { power: 2, speed: 5, range: 3, defense: 1, tech: 3 }, hp: 950, walk: 3.6, back: 3.2,
+    mod: { A: { dmg: 1.15, s: -1, reach: 1.35 }, B: { dmg: 1.2, s: -1, reach: 1.35 } },
+    unique: 'Cepat & menyebalkan: kelereng, ketapel telur, slide kick, dan bantuan Emak.', rage: 'TANTRUM', voice: { pitch: 1.55, rate: 1.25 },
+    idleClip: 'f_stance_bocil', introClip: 'f_intro_bocil', winClip: 'f_win_bocil',
+    lines: { intro: 'Aku paling jago di kompleks!', atk: ['Hehehe!', 'Cupu!', 'Kena deh!'], guard: 'Eh eh eh!', ult: 'EMAAAAK!!', win: 'Wleee! Aku menang!', lose: 'Huhuhu... aku panggil Emak...' },
+    specials: [
+      { id: 'kelereng', name: 'SERBUAN KELERENG!', kind: 'zone', anim: 'f_marbles', s: 12, a: 0, r: 16, cd: 170,
+        zone: { f: 14, ox: 3.0, w: 3.4, life: 270, effect: 'slick', sprite: 'kelereng', dmg: 30 } },
+      { id: 'telur', name: 'KETAPEL TELUR!', kind: 'proj', anim: 'f_sling', s: 16, a: 0, r: 16, cd: 70,
+        spawns: [{ f: 17, ox: 1.5, oy: 1.55, vx: 8.5, vy: 1.4, g: 2.2, w: .5, h: .5, life: 70, dmg: 30, hs: 40, bs: 10, kb: .6, sprite: 'telur', sfx: 'sling', fx: 'splat', hitSfx: 'splat' }] },
+      { id: 'slide', name: 'TENDANGAN BOCIL!', kind: 'dash', anim: 'f_slide_kick', s: 8, a: 16, r: 22, cd: 95, vx: 10.5, box: [.4, 2.9, .0, 1.3],
+        dmg: 50, hs: 22, bs: 12, kb: 5.5, launch: true, ky: 3.6, sfx: 'dash', sprite: 'dust', trail: 'slide_trail' }],
+    ult: { name: 'EMAK IS COMING!', kind: 'cine', anim: 'f_call', assist: 'emak', reach: 14, s: 40, r: 40, cut: '#1b3f7a', total: 270,
+      steps: seq(9, 270, 8, ['broom', 'stamp'], ['broom', 'hit_m', 'broom'], 26), launch: { kb: 6, ky: 6 } } },
+
+  { id: 'emak', name: 'Emak', title: 'The Neighborhood Commander', arch: 'Zoner / Controller', color: '#d9578a', accent: '#f4c95d',
+    stats: { power: 3, speed: 2, range: 5, defense: 3, tech: 4 }, hp: 1000, walk: 2.3, back: 2.0,
+    mod: { A: { dmg: .95, s: 1, reach: 1.15 }, B: { dmg: 1, s: 2, reach: 1.25 } },
+    unique: 'Kuasai jarak & area: sandal bumerang, sapu, uang arisan, dan gibah beruntun.', rage: 'EMAK MURKA', voice: { pitch: 1.2, rate: 1.2 },
+    idleClip: 'f_stance_emak', introClip: 'f_intro_emak', winClip: 'f_win_emak',
+    lines: { intro: 'EH, KAMU TAHU GAK?!', atk: ['Astaga!', 'Dasar kamu!', 'Sini sini!'], guard: 'Ih apaan sih!', ult: 'KATANYA DIA...!', win: 'Makanya dengerin Emak!', lose: 'Emak... pegel...' },
+    specials: [
+      { id: 'sandal', name: 'BUMERANG SANDAL!', kind: 'proj', anim: 'f_throw', s: 12, a: 0, r: 16, cd: 65,
+        spawns: [{ f: 13, ox: .7, oy: 1.4, vx: 9, vy: 0, g: 0, w: .55, h: .4, life: 110, boom: 34, dmg: 36, hs: 16, bs: 10, kb: 2, sprite: 'sandal_emak', sfx: 'throw', pierce: true }] },
+      { id: 'sapu', name: 'RODOKAN SAPU!', kind: 'melee', anim: 'f_broom_thrust', s: 13, a: 4, r: 30, cd: 45, box: [.3, 2.7, .4, 1.7],
+        dmg: 60, hs: 22, bs: 14, kb: 7, sfx: 'broom', swing: 'sapu' },
+      { id: 'uang', name: 'UANG ARISAN!', kind: 'rain', anim: 'f_money', s: 14, a: 0, r: 22, cd: 230, count: 10, spread: 2.4, gap: 5, dmg: 11, fall: 18, item: 'uang', hs: 12 }],
+    ult: { name: 'JURUS GIBAH', kind: 'proj', anim: 'f_gossip', s: 26, a: 52, r: 30, cut: '#7a1f4e',
+      spawns: Array.from({ length: 11 }, (_, i) => ({ f: 30 + i * 4, ox: .9, oy: 1.0 + (i % 3) * .35, vx: 7.6, vy: 0, g: 0, w: 1.0, h: .55, life: 60, dmg: 20, hs: 18, bs: 8, kb: 1.3, sprite: 'gibah' + (i % 5), sfx: i % 2 ? null : 'gossip', fx: 'tampar' })) } },
+
+  { id: 'bapak', name: 'Bapak', title: 'The Relaxed Heavyweight', arch: 'Heavy / Summoner', color: '#3d5a80', accent: '#c9a05a',
+    stats: { power: 5, speed: 1, range: 3, defense: 4, tech: 3 }, hp: 1100, walk: 1.8, back: 1.6,
+    mod: { A: { dmg: 1.15, s: 2, reach: 1.05 }, B: { dmg: 1.3, s: 3, reach: 1.05 } },
+    unique: 'Santai tapi berat: sarung, tumbukan perut, ayam peliharaan & touring motor.', rage: 'BAPAK SERIUS', voice: { pitch: .72, rate: .85 },
+    idleClip: 'f_stance_bapak', introClip: 'f_intro_bapak', winClip: 'f_win_bapak',
+    lines: { intro: 'Lha, terus sekarang disuruh berantem?', atk: ['Hmm.', 'Santai...', 'Ya sudah.'], guard: 'Waduh.', ult: 'AYO TOURING!', win: 'Ya... begitulah.', lose: 'Bapak ngantuk...' },
+    specials: [
+      { id: 'sarung', name: 'TAMPARAN SARUNG!', kind: 'melee', anim: 'f_whip', s: 14, a: 4, r: 22, cd: 40, box: [.3, 3.0, .5, 1.9],
+        dmg: 68, hs: 20, bs: 12, kb: 3.6, sfx: 'whip', swing: 'sarung' },
+      { id: 'perut', name: 'TUMBUKAN PERUT!', kind: 'dash', anim: 'f_belly', s: 14, a: 24, r: 26, cd: 130, vx: 7.5, hop: 6.0, box: [.1, 1.7, -.3, 2.0],
+        dmg: 86, hs: 28, bs: 15, kb: 6.5, kd: true, sfx: 'belly', sprite: 'dust' },
+      { id: 'ayam', name: 'PAKAN AYAM!', kind: 'proj', sow: true, anim: 'f_sow', s: 14, a: 0, r: 22, cd: 250,
+        spawns: [[20, 1.1], [26, 2.1], [32, 1.6], [38, 2.6], [44, .9]].map(([f, ox], i) => ({ f, atOpp: true, ox, oy: 3.4 + (i % 2) * .5, vx: 5.2, vy: -7, g: 0, floor: .42, w: .8, h: .7, life: 70, dmg: 26, hs: 15, bs: 8, kb: 1.8, sprite: 'ayam', sfx: i === 0 ? 'chicken' : null, fx: 'bulu' })) }],
+    ult: { name: 'TOURING BAPAK', kind: 'ride', anim: 'f_ride', s: 26, r: 40, cut: '#233a57',
+      spawn: { vx: 10.5, w: 2.1, h: 1.3, life: 110, dmg: 80, hs: 18, bs: 10, kb: 3.2, every: 7, kdEvery: 2, sprite: 'motor' } } }
+);
+Object.assign(RIVAL, {
+  'bocil|emak': ['Emak! Itu orangnya yang ganggu aku!', 'HAH?! SINI KAMU!'],
+  'bocil|bapak': ['Pak! Belikan jajan dulu!', 'Lah, duitnya habis buat bensin.'],
+  'emak|bapak': ['Bapak! Dari tadi cuma duduk saja!', 'Lha, terus sekarang disuruh berantem?'],
+  'bapak|bocil': ['Main yang benar, jangan nangis.', 'Aku panggil Emak nanti!'],
+  'emak|bocil': ['Kamu lagi?! Jajan mulu!', 'Emak jangan marah-marah dong...']
+});
+Object.assign(STORY.reason, { bocil: 'Bocil ingin jadi yang paling jago di kompleks.', emak: 'Emak mau memastikan lomba berjalan tertib.', bapak: 'Bapak cuma ikut karena diajak... dan ada hadiahnya.' });
+BY_ID = Object.fromEntries(ROSTER.map(c => [c.id, c]));

@@ -1,0 +1,3 @@
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});const p=await b.newPage({viewport:{width:820,height:360},deviceScaleFactor:1.5});const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('http://localhost:8123/index.html');await p.waitForSelector('#splash');await p.evaluate(()=>__KR.showSelect('versus',false));await p.waitForTimeout(500);
+await p.click('.cell:nth-child(12)');await p.waitForTimeout(300);await p.click('.cell:nth-child(13)');await p.waitForTimeout(1400);await p.screenshot({path:'sel13.png'});console.log(errs);await b.close()})();

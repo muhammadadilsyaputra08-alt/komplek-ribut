@@ -11,8 +11,8 @@ android {
         applicationId = "com.komplekribut.game"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
 
     // Penandatanganan rilis: isi via env/GitHub Secrets (lihat README). Tanpa itu, APK debug tetap bisa dipasang.

@@ -19,7 +19,7 @@ export class Fighter {
   }
   reset(x, face, keepHp) {
     this.x = x; this.px = x; this.y = 0; this.vx = 0; this.vy = 0; this.face = face; this.state = 'idle'; this.stf = 0; this.stun = 0; this.stunMax = 1;
-    this.move = null; this.mf = 0; this.hitSet = null; this.cancelUntil = -1; this.connected = false; this.chainA = 0; this.chainT = 0;
+    this.hidden = false; this.move = null; this.mf = 0; this.hitSet = null; this.cancelUntil = -1; this.connected = false; this.chainA = 0; this.chainT = 0;
     this.cd = [0, 0, 0]; this.cdMax = [1, 1, 1]; this.invuln = 0; this.armor = false; this.crouch = false; this.airUsed = false;
     this.comboTaken = 0; this.comboDmg = 0; this.debuff = 0; this.slowF = 0; this.slickT = 0; this.fxF = 0; this.guardF = 99; this.counterOn = false;
     this.pending = []; this.anim = { name: 'f_stance', t: 0, loop: true }; this.walkV = 0; this.kdF = 0; this.lastMoveName = '';
@@ -73,7 +73,7 @@ export class Match {
     if (this.hitstop > 0) { this.hitstop--; return; }
     this.phaseF++;
     if (this.phase === 'intro') {
-      for (const f of this.f) { f.anim = { name: 'f_intro', t: clamp(this.phaseF / 90, 0, 1), loop: false }; }
+      for (const f of this.f) { f.anim = { name: f.def.introClip || 'f_intro', t: clamp(this.phaseF / 90, 0, 1), loop: false }; }
       if (this.phaseF === 70) this.emit('voice', { who: 0, kind: 'intro' });
       if (this.phaseF === 100) this.emit('voice', { who: 1, kind: 'intro' });
       if (this.phaseF >= 150) { this.phase = 'fight'; this.phaseF = 0; for (const f of this.f) f.state = 'idle'; this.emit('fight'); }
@@ -278,12 +278,14 @@ export class Match {
       else if (b.B > 0 && m.id === 'A' && m.rank === 1) ok = true;
       if (ok) { f.cancelUntil = -1; this.emit('cancel', { who: f.side }); if (this.tryAction(f, o, true)) return; }
     }
+    if (m.sow && mf === m.s) this.emit('sow', { who: f.side });
+    if (m.swing && mf === m.s) { this.emit('swing', { who: f.side, sw: m.swing, len: m.box ? m.box[1] : 2 }); this.emit('sfx', { name: m.swing === 'sarung' ? 'whip' : 'broom' }); }
     // jenis jurus
     switch (m.kind) {
       case 'proj': for (const sp of m.spawns) if (sp.f === mf) this.spawnProj(f, sp); break;
       case 'barrier': if (m.barrier.f === mf) this.spawnBarrier(f, m); break;
       case 'zone': if (m.zone.f === mf) this.spawnZone(f, m); break;
-      case 'dash': if (act) { f.vx = f.face * m.vx; if (mf % 3 === 0) this.emit('dust', { x: f.x, y: 0 }); } else if (mf === m.s + m.a) f.vx = 0; break;
+      case 'dash': if (m.hop && mf === m.s) { f.vy = m.hop; f.y = .02; } if (act) { f.vx = f.face * m.vx; if (mf % 3 === 0) this.emit('dust', { x: f.x, y: 0 }); } else if (mf === m.s + m.a) f.vx = 0; break;
       case 'taunt': if (mf === m.s) this.doTaunt(f, o, m); break;
       case 'style': if (mf === m.s) { f.st.style = (f.st.style + 1) % f.def.styles.length; const sn = f.def.styles[f.st.style]; this.emit('banner', { who: f.side, text: 'GAYA ' + sn.name, color: sn.color }); this.emit('sfx', { name: 'switch' }); } break;
       case 'teleport': if (mf === m.s) this.doTeleport(f, o, m); break;
@@ -296,7 +298,7 @@ export class Match {
     }
     f.mf++;
     const end = m.s + (m.a || 0) + (m.r || 0);
-    if (f.mf >= end && !(m.kind === 'rain' && this.rain.some(r => r.owner === f)) ) {
+    if (f.mf >= end) {
       if (m.air && f.airborne) { f.state = 'jump'; f.move = null; return; }
       if (m.kind === 'dash') f.vx = 0;
       this.toIdle(f);
@@ -446,12 +448,18 @@ export class Match {
   /* ───────────── PROJECTILES / BARRIER / ZONE ───────────── */
   spawnProj(f, sp) {
     if (sp.sfx) this.emit('sfx', { name: sp.sfx });
-    this.proj.push({ owner: f, x: f.x + f.face * sp.ox * f.size, y: f.y + sp.oy * f.size, vx: sp.vx * f.face, vy: sp.vy, g: sp.g || 0, w: sp.w, h: sp.h, life: sp.life,
-      dmg: Math.round(sp.dmg * f.dmgMul), hs: sp.hs, bs: sp.bs, kb: sp.kb, sprite: sp.sprite, pierce: !!sp.pierce, hit: new Set(), rehit: sp.rehit, age: 0, spin: !!sp.spin, face: f.face, isProj: true, gain: 5, sfx: null, low: !!sp.low, kd: !!sp.kd, ky: sp.ky });
+    const o = this.opp(f); let x = f.x + f.face * sp.ox * f.size, y = f.y + sp.oy * f.size, vx = sp.vx * f.face, vy = sp.vy;
+    if (sp.atOpp) { x = clamp(o.x - f.face * sp.ox, -T.arenaHalf + .3, T.arenaHalf - .3); y = sp.oy; }
+    this.proj.push({ owner: f, x, y, vx, vy, g: sp.g || 0, w: sp.w, h: sp.h, life: sp.life,
+      dmg: Math.round(sp.dmg * f.dmgMul), hs: sp.hs, bs: sp.bs, kb: sp.kb, sprite: sp.sprite, pierce: !!sp.pierce, hit: new Set(), rehit: sp.rehit, age: 0, spin: !!sp.spin, face: f.face, isProj: true, gain: 5, sfx: sp.hitSfx || null, low: !!sp.low, kd: !!sp.kd, ky: sp.ky,
+      floor: sp.floor, boom: sp.boom, fx: sp.fx });
   }
   updateProj() {
     for (const p of this.proj) {
       p.age++; p.life--; p.vy -= p.g * DT; p.x += p.vx * DT; p.y += p.vy * DT;
+      if (p.floor != null && p.y <= p.floor) { p.y = p.floor; p.vy = 0; }
+      if (p.boom && p.age === p.boom) { p.vx = -p.vx; p.face = -p.face; p.hit.clear(); p.turned = true; }
+      if (p.turned && (p.owner.x - p.x) * Math.sign(p.vx) <= 0.2) p.life = 0;
       if (p.rehit && p.age % p.rehit === 0) p.hit.clear();
       if (p.y < 0 && p.g > 0) p.life = 0;
       if (p.x < -T.arenaHalf - 3 || p.x > T.arenaHalf + 3) p.life = 0;
@@ -461,6 +469,7 @@ export class Match {
       if (p.life <= 0) continue;
       const o = this.opp(p.owner);
       if (!p.hit.has('o') && this.boxHit(hb, o.hurt)) {
+        if (p.kdEvery) { p.hitN = (p.hitN || 0) + 1; p.kd = p.launch = p.hitN % p.kdEvery === 0; if (p.kd) p.ky = 5; }
         const r = this.resolveHit(p.owner, o, p, { x: p.x, y: p.y });
         if (r) { p.hit.add('o'); if (!p.pierce && !p.rehit) p.life = 0; }
       }
@@ -489,7 +498,7 @@ export class Match {
     const z = m.zone; this.zones = this.zones.filter(x => !(x.owner === f && x.slot === m.slot));
     const zx = clamp(f.x + f.face * z.ox * f.size, -T.arenaHalf, T.arenaHalf);
     this.zones.push(Object.assign({}, z, { owner: f, slot: m.slot, x: zx, age: 0, life: z.life, tick: 0, used: false, dmgMul: f.dmgMul }));
-    this.emit('sfx', { name: z.effect === 'slick' ? 'splash' : z.effect === 'smoke' ? 'engine' : z.effect === 'wind' ? 'wind' : 'zone' });
+    this.emit('sfx', { name: z.sprite === 'kelereng' ? 'marbles' : z.effect === 'slick' ? 'splash' : z.effect === 'smoke' ? 'engine' : z.effect === 'wind' ? 'wind' : 'zone' });
   }
   updateZones() {
     for (const z of this.zones) {
@@ -552,8 +561,23 @@ export class Match {
     } else if (m.kind === 'beam') { this.tickBeam(f, o, m); }
     else if (m.kind === 'machine') { if (f.mf === m.s) this.spawnMachine(f, m); }
     else if (m.kind === 'rain') { if (f.mf === m.s) this.startRain(f, o, m); }
-    const end = m.s + m.a + m.r + (m.kind === 'rain' ? m.count * m.gap + m.fall : 0);
+    else if (m.kind === 'proj') { for (const sp of m.spawns) if (sp.f === f.mf) this.spawnProj(f, sp); }
+    else if (m.kind === 'ride') this.tickRide(f, o, m);
+    let end = m.s + m.a + m.r + (m.kind === 'rain' ? m.count * m.gap + m.fall : 0);
+    if (m.kind === 'ride') end = m.rideEnd != null ? m.rideEnd + m.r : 99999;
     if (f.mf >= end) { this.toIdle(f); }
+  }
+  tickRide(f, o, m) {
+    const half = T.arenaHalf;
+    if (f.mf === m.s) {
+      const s = m.spawn, x0 = f.x - f.face * 2.4;
+      const p = { owner: f, x: x0, y: s.h / 2, vx: s.vx * f.face, vy: 0, g: 0, w: s.w, h: s.h, life: s.life, dmg: Math.round(s.dmg * f.dmgMul), hs: s.hs, bs: s.bs, kb: s.kb, sprite: s.sprite, pierce: true, hit: new Set(), rehit: s.every, age: 0, face: f.face, isProj: true, gain: 4, big: true, rider: true, kdEvery: s.kdEvery };
+      this.proj.push(p); m.rideProj = p; f.hidden = true; f.invuln = 9999; this.emit('sfx', { name: 'motor' }); this.emit('smoke', { x: f.x, y: .6 });
+    }
+    if (m.rideProj && !m.rideDone && (!this.proj.includes(m.rideProj) || f.mf > m.s + 240)) {
+      m.rideDone = true; m.rideEnd = f.mf; f.hidden = false; f.invuln = 12; f.x = clamp(m.rideProj.x - f.face * 0, -half + .6, half - .6); f.face = this.opp(f).x > f.x ? 1 : -1;
+      this.emit('smoke', { x: f.x, y: .8 }); this.emit('sfx', { name: 'taunt' });
+    }
   }
   startCine(f, o, m) {
     o.state = 'cine'; o.stf = 0; o.vx = 0; o.vy = 0; o.y = 0; o.crouch = false; o.move = null; o.armor = false; o.counterOn = false; o.pending = [];
@@ -602,6 +626,7 @@ export class Match {
     this.emit('sfx', { name: 'engine' });
   }
   startRain(f, o, m) {
+    if (m.item === 'uang') this.emit('sfx', { name: 'money' });
     for (let i = 0; i < m.count; i++) this.rain.push({ owner: f, t: i * m.gap, fall: m.fall, spawned: false, x: 0, m, item: m.item, i });
   }
   updateRain() {
@@ -627,7 +652,7 @@ export class Match {
       if (f.y <= 0 && f.vy < 0) { f.y = 0; f.vy = 0; this.land(f); }
     } else if (f.state === 'jump' || (f.state === 'atk' && f.airborne) || (f.state === 'hit' && f.airborne)) {
       f.vy -= T.gravity * DT; f.y += f.vy * DT; f.x += f.vx * DT;
-      if (f.y <= 0) { f.y = 0; f.vy = 0; if (f.state === 'jump') { f.state = 'land'; f.stf = 0; f.vx = 0; this.emit('dust', { x: f.x, y: 0 }); this.emit('sfx', { name: 'land' }); } else if (f.state === 'hit') { f.state = 'hit'; } }
+      if (f.y <= 0) { f.y = 0; f.vy = 0; if (f.state === 'atk' && f.move && f.move.hop && !f.move.landed) { f.move.landed = true; this.emit('shock', { x: f.x }); this.emit('sfx', { name: 'thud' }); this.shakeAmt = Math.max(this.shakeAmt, .5); } if (f.state === 'jump') { f.state = 'land'; f.stf = 0; f.vx = 0; this.emit('dust', { x: f.x, y: 0 }); this.emit('sfx', { name: 'land' }); } else if (f.state === 'hit') { f.state = 'hit'; } }
     } else {
       f.x += f.vx * DT;
       if (f.state === 'hit' || f.state === 'block' || f.state === 'down' || f.state === 'getup') f.vx *= .86;
@@ -649,7 +674,7 @@ export class Match {
   }
   pushApart(a, b) {
     if (a.state === 'cine' || b.state === 'cine') { if (a.state === 'cine' && b.state === 'cine') return; }
-    if (a.state === 'ko' || b.state === 'ko') return;
+    if (a.state === 'ko' || b.state === 'ko' || a.hidden || b.hidden) return;
     const ha = a.hurt, hb = b.hurt; const ov = Math.min(ha.y1, hb.y1) - Math.max(ha.y0, hb.y0);
     const minD = (T.bodyW * a.size + T.bodyW * b.size) / 2 * .9;
     const dx = b.x - a.x; if (Math.abs(dx) < minD && ov > .4 && !(a.state === 'launched' || b.state === 'launched')) {
@@ -667,7 +692,7 @@ export class Match {
     const marks = (typeof UG !== 'undefined' && UG.FIGHT_MARKS) ? UG.FIGHT_MARKS : (this.marks || {});
     let a;
     switch (f.state) {
-      case 'idle': a = { name: 'f_stance', loop: true }; if (f.st.stance === 'crawl') a = { name: 'f_crawl', loop: true }; break;
+      case 'idle': a = { name: f.def.idleClip || 'f_stance', loop: true }; if (f.st.stance === 'crawl') a = { name: 'f_crawl', loop: true }; break;
       case 'walk': a = f.st.stance === 'crawl' ? { name: 'f_crawl', loop: true } : { name: 'walk', speed: Math.abs(f.vx), back: f.vx * f.face < 0, loop: true }; break;
       case 'crouch': a = { name: 'f_crouch', loop: true }; break;
       case 'guard': a = { name: f.crouch ? 'f_guard_low' : 'f_guard', loop: true }; if (f.st.stance === 'crawl') a = { name: 'f_crawl', loop: true }; break;
@@ -681,17 +706,18 @@ export class Match {
       case 'down': a = { name: 'f_knockdown', t: clamp(f.stf / 10, 0, 1) }; break;
       case 'getup': a = { name: 'f_getup', t: clamp(f.stf / 24, 0, 1) }; break;
       case 'ko': a = { name: 'f_ko', t: clamp(f.stf / 24, 0, 1) }; break;
-      case 'win': a = { name: 'f_win', loop: true }; break;
+      case 'win': a = { name: f.def.winClip || 'f_win', loop: true }; break;
       default: a = { name: 'f_stance', loop: true };
     }
     if (a.name === 'f_air_hurt_clip') a = { name: 'f_launch', t: .1 };
     f.anim = a;
   }
   moveAnim(f, marks) {
-    const m = f.move; if (f.state === 'cine') { const o = f.cineM || { anim: 'f_cast' }; return { name: o.anim === 'f_grab' ? 'f_grab_throw' : (o.anim || 'f_cast'), t: clamp(((f.cineT || 0) % 14) / 14, .3, .8) }; }
+    const m = f.move; if (f.state === 'cine') { const o = f.cineM || { anim: 'f_cast' }; if (o.assist) return { name: 'f_laugh', loop: true }; return { name: o.anim === 'f_grab' ? 'f_grab_throw' : (o.anim || 'f_cast'), t: clamp(((f.cineT || 0) % 14) / 14, .3, .8) }; }
     if (!m) return { name: 'f_stance', loop: true };
     if (f.state === 'ult_pose') {
       if (f.mf < 14) return { name: 'f_ult', loop: true };
+      if (m.kind === 'ride') return m.rideDone ? { name: 'f_shades', t: clamp((f.mf - m.rideEnd) / Math.max(1, m.r * .6), 0, 1) } : { name: 'f_ride', loop: true };
       const nm = m.anim; const mk = marks[nm]; const tot = m.s + m.a + m.r; return { name: nm, t: this.phaseT(f.mf - 14, tot - 14, m.s - 14, m.a, mk) };
     }
     if (f.state === 'counter') { const nm = m.anim; return { name: nm, t: nm === 'f_sleep' ? 0 : clamp(f.stf / Math.max(1, m.s + 6), 0, 1), loop: nm === 'f_sleep' }; }

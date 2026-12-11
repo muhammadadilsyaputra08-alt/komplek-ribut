@@ -1,0 +1,138 @@
+{
+  "id": "bapak",
+  "name": "Bapak",
+  "role": "The Relaxed Heavyweight — Heavy / Summoner",
+  "game": "KOMPLEK RIBUT",
+  "status": "DESAIN v01 — menunggu Design Approval",
+  "size": 1.1,
+  "archetype": "Heavy / Summoner",
+  "tagline": "Lha, terus sekarang disuruh berantem?",
+  "palette": {
+    "outline": "#0d0b0b",
+    "hair": "#1a1512",
+    "skin": "#f1cba8",
+    "skinShade": "#d6a981",
+    "shirt": "#f2f0ee",
+    "shirtShade": "#d4d0cb",
+    "pants": "#3d5a80",
+    "pantsShade": "#262626",
+    "shoeRed": "#7a5a3b",
+    "shoeWhite": "#fcf7f2",
+    "limb": "#0d0b0b",
+    "mouth": "#8e2a2c",
+    "tongue": "#e86a6c",
+    "tear": "#9fd4f2",
+    "blush": "rgba(224,87,89,.35)",
+    "shadow": "rgba(20,16,24,.28)",
+    "accent": "#c9a05a"
+  },
+  "proportions": {
+    "headRx": 110,
+    "headRy": 104,
+    "neck": 100,
+    "torso": 196,
+    "shoulderW": 76,
+    "hipW": 33,
+    "waistW": 92,
+    "hemW": 94,
+    "limbW": 20,
+    "outline": 8,
+    "hipHeight": 298,
+    "ankleH": 34,
+    "stanceW": 70,
+    "sleeve": 64,
+    "sleeveW": 46,
+    "pantLen": 0.68,
+    "pantW": 64,
+    "footLen": 1.15,
+    "belly": 40,
+    "armW": 30,
+    "armOut": 24
+  },
+  "bones": {
+    "upperArm": 92,
+    "foreArm": 90,
+    "thigh": 112,
+    "shin": 112
+  },
+  "pivots": {
+    "pelvis": "root+hipHeight",
+    "neck": "torsoTop",
+    "shoulder": "torso 0.84 ±shoulderW",
+    "hip": "pelvis ±hipW",
+    "head": "neck+neck"
+  },
+  "limits": {
+    "shoulder": [
+      -75,
+      200
+    ],
+    "elbow": [
+      0,
+      155
+    ],
+    "hip": [
+      -110,
+      125
+    ],
+    "knee": [
+      0,
+      158
+    ],
+    "wrist": [
+      -80,
+      80
+    ],
+    "ankle": [
+      -45,
+      45
+    ],
+    "torso": [
+      -60,
+      100
+    ],
+    "neck": [
+      -35,
+      35
+    ],
+    "head": [
+      -45,
+      45
+    ]
+  },
+  "style": {
+    "hair": "bapak",
+    "top": "tee",
+    "bottom": "shorts",
+    "shoes": "sandal",
+    "accessories": [
+      "shades",
+      "sarungPlaid",
+      "feedPouch",
+      "stubble"
+    ]
+  },
+  "rest": {
+    "torso": {
+      "lean": -5
+    },
+    "head": {
+      "rot": -3
+    },
+    "face": {
+      "lidL": 0.8,
+      "lidR": 0.8,
+      "smile": 0.3,
+      "skew": 0.1,
+      "mouthW": 0.8
+    },
+    "legL": {
+      "x": -62
+    },
+    "legR": {
+      "x": 62
+    }
+  },
+  "holding": {},
+  "voice": "berat, tenang, singkat"
+}

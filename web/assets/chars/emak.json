@@ -1,0 +1,137 @@
+{
+  "id": "emak",
+  "name": "Emak",
+  "role": "The Neighborhood Commander — Zoner / Controller",
+  "game": "KOMPLEK RIBUT",
+  "status": "DESAIN v01 — menunggu Design Approval",
+  "size": 1,
+  "archetype": "Zoner / Controller",
+  "tagline": "EH, KAMU TAHU GAK?!",
+  "palette": {
+    "outline": "#0d0b0b",
+    "hair": "#1f1612",
+    "skin": "#f8dcc4",
+    "skinShade": "#dfb99a",
+    "shirt": "#d9578a",
+    "shirtShade": "#b8426f",
+    "pants": "#7a3b52",
+    "pantsShade": "#262626",
+    "shoeRed": "#7aa6d9",
+    "shoeWhite": "#fcf7f2",
+    "limb": "#0d0b0b",
+    "mouth": "#8e2a2c",
+    "tongue": "#e86a6c",
+    "tear": "#9fd4f2",
+    "blush": "rgba(224,87,89,.35)",
+    "shadow": "rgba(20,16,24,.28)",
+    "accent": "#f4c95d"
+  },
+  "proportions": {
+    "headRx": 116,
+    "headRy": 108,
+    "neck": 125,
+    "torso": 185,
+    "shoulderW": 62,
+    "hipW": 33,
+    "waistW": 76,
+    "hemW": 86,
+    "limbW": 17,
+    "outline": 7.5,
+    "hipHeight": 298,
+    "ankleH": 34,
+    "stanceW": 70,
+    "sleeve": 64,
+    "sleeveW": 38,
+    "pantLen": 0.68,
+    "pantW": 56,
+    "footLen": 1,
+    "belly": 18,
+    "armOut": 14
+  },
+  "bones": {
+    "upperArm": 92,
+    "foreArm": 90,
+    "thigh": 118,
+    "shin": 118
+  },
+  "pivots": {
+    "pelvis": "root+hipHeight",
+    "neck": "torsoTop",
+    "shoulder": "torso 0.84 ±shoulderW",
+    "hip": "pelvis ±hipW",
+    "head": "neck+neck"
+  },
+  "limits": {
+    "shoulder": [
+      -75,
+      200
+    ],
+    "elbow": [
+      0,
+      155
+    ],
+    "hip": [
+      -110,
+      125
+    ],
+    "knee": [
+      0,
+      158
+    ],
+    "wrist": [
+      -80,
+      80
+    ],
+    "ankle": [
+      -45,
+      45
+    ],
+    "torso": [
+      -60,
+      100
+    ],
+    "neck": [
+      -35,
+      35
+    ],
+    "head": [
+      -45,
+      45
+    ]
+  },
+  "style": {
+    "hair": "emakbun",
+    "top": "plain",
+    "bottom": "daster",
+    "shoes": "sandal",
+    "accessories": [
+      "florals",
+      "pouch",
+      "sapu"
+    ]
+  },
+  "rest": {
+    "head": {
+      "rot": 3
+    },
+    "torso": {
+      "lean": -2
+    },
+    "face": {
+      "lidL": 0.1,
+      "lidR": 0.1,
+      "smile": -0.6,
+      "skew": 0,
+      "browAng": 26,
+      "mouthW": 1.1
+    },
+    "legL": {
+      "x": -54
+    },
+    "legR": {
+      "x": 54
+    }
+  },
+  "holding": {},
+  "voice": "cerewet, galak, suka gibah"
+}
