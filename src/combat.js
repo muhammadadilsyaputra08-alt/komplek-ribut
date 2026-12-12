@@ -7,6 +7,8 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 export const emptyIn = () => ({ l: 0, r: 0, u: 0, d: 0, A: 0, B: 0, C: 0, D: 0, G: 0, U: 0 });
 const BTN = ['A', 'B', 'C', 'D', 'U'];
+const FXK = ['silence','stealMeter','blind','marked','noGuard','noJump','confuse','wet','cdAdd','cdRefund','heal','pull','lock','wallBonus','meterDrain','erase','guardBreak','chip'];
+const STATUS_TXT = { silence: ['BISU!', '#ce93d8'], noGuard: ['GUARD RUSAK!', '#ef5350'], blind: ['SILAU!', '#fff176'], marked: ['DITANDAI!', '#ff8a65'], confuse: ['BINGUNG!', '#f48fb1'], wet: ['BASAH!', '#81d4fa'], noJump: ['KAKI BERAT!', '#aed581'] };
 const ACTIONABLE = new Set(['idle', 'walk', 'crouch', 'guard', 'jump', 'land']);
 
 export class Fighter {
@@ -19,7 +21,7 @@ export class Fighter {
   }
   reset(x, face, keepHp) {
     this.x = x; this.px = x; this.y = 0; this.vx = 0; this.vy = 0; this.face = face; this.state = 'idle'; this.stf = 0; this.stun = 0; this.stunMax = 1;
-    this.hidden = false; this.move = null; this.mf = 0; this.hitSet = null; this.cancelUntil = -1; this.connected = false; this.chainA = 0; this.chainT = 0;
+    this.hidden = false; this.silence = 0; this.noGuard = 0; this.blind = 0; this.marked = 0; this.confuse = 0; this.wet = 0; this.noJump = 0; this.move = null; this.mf = 0; this.hitSet = null; this.cancelUntil = -1; this.connected = false; this.chainA = 0; this.chainT = 0;
     this.cd = [0, 0, 0]; this.cdMax = [1, 1, 1]; this.invuln = 0; this.armor = false; this.crouch = false; this.airUsed = false;
     this.comboTaken = 0; this.comboDmg = 0; this.debuff = 0; this.slowF = 0; this.slickT = 0; this.fxF = 0; this.guardF = 99; this.counterOn = false;
     this.pending = []; this.anim = { name: 'f_stance', t: 0, loop: true }; this.walkV = 0; this.kdF = 0; this.lastMoveName = '';
@@ -34,13 +36,14 @@ export class Fighter {
     return { x0: this.x - w / 2, x1: this.x + w / 2, y0: this.y, y1: this.y + h };
   }
   get airborne() { return this.y > .001; }
-  get dmgMul() { return (this.st.mode === 'tanggal_tua' ? 1.3 : 1) * (this.st.rage ? 1.15 : 1) * (this.debuff > 0 ? .85 : 1); }
-  get takenMul() { return this.st.mode === 'tanggal_tua' ? 1.25 : 1; }
-  get speedMul() { return (this.st.mode === 'tanggal_tua' ? 1.25 : 1) * (this.st.rage ? 1.08 : 1) * (this.slowF > 0 ? this.slowMag : 1); }
+  get dmgMul() { return (this.st.mode === 'tanggal_tua' ? 1.3 : 1) * (this.st.rage ? 1.15 : 1) * (this.debuff > 0 ? .65 : 1); }
+  get takenMul() { return (this.st.mode === 'tanggal_tua' ? 1.25 : 1) * (this.marked > 0 ? 1.25 : 1); }
+  get speedMul() { return (this.st.mode === 'tanggal_tua' ? 1.25 : 1) * (this.st.rage ? 1.08 : 1) * (this.slowF > 0 ? this.slowMag : 1) * (this.debuff > 0 ? .85 : 1) * (this.wet > 0 ? .85 : 1); }
   fwd() { return this.in.F ? 1 : (this.face > 0 ? this.in.r : this.in.l); }
   back() { return this.face > 0 ? this.in.l : this.in.r; }
   setInput(i) {
     this.prev = this.in; this.in = Object.assign(emptyIn(), i || {});
+    if (this.confuse > 0) { const l = this.in.l; this.in.l = this.in.r; this.in.r = l; }
     for (const b of BTN) { if (this.in[b] && !this.prev[b]) this.buf[b] = T.bufferFrames; }
   }
   decBuf() { for (const b of BTN) if (this.buf[b] > 0) this.buf[b]--; }
@@ -112,6 +115,7 @@ export class Match {
     for (let i = 0; i < 3; i++) if (f.cd[i] > 0) f.cd[i]--;
     if (f.invuln > 0) f.invuln--; if (f.debuff > 0) f.debuff--; if (f.fxF > 0) f.fxF--;
     if (f.slowF > 0) f.slowF--; if (f.guardF < 99) f.guardF++;
+    for (const k of ['silence', 'noGuard', 'blind', 'marked', 'confuse', 'wet', 'noJump']) if (f[k] > 0) f[k]--;
     if (f.st.modeF > 0) { f.st.modeF--; if (f.st.modeF === 0) { f.st.mode = null; this.emit('banner', { who: f.side, text: 'MODE SELESAI', color: '#bbb' }); } }
     if (f.st.rage) { f.st.rageF--; if (f.st.rageF <= 0) f.st.rage = false; }
     if (f.chainT > 0) { f.chainT--; if (f.chainT === 0) f.chainA = 0; }
@@ -167,12 +171,12 @@ export class Match {
     // 1) buffered actions
     if (this.tryAction(f, o)) return;
     // 2) guard
-    if (I.G || (f.back() && o.state === 'atk' && Math.abs(o.x - f.x) < 3.2)) {
+    if (f.noGuard <= 0 && (I.G || (f.back() && o.state === 'atk' && Math.abs(o.x - f.x) < 3.2))) {
       if (f.state !== 'guard') { f.guardF = 0; }
       f.state = 'guard'; f.crouch = !!I.d || crawl; f.vx = 0; f.walkV = 0; return;
     }
     // 3) jump / crouch / move
-    if (I.u && !crawl && f.state !== 'land') { this.jump(f); return; }
+    if (I.u && !crawl && f.state !== 'land' && f.noJump <= 0) { this.jump(f); return; }
     if (I.d) { f.crouch = true; f.state = 'crouch'; f.vx = 0; return; }
     const dir = (I.r ? 1 : 0) - (I.l ? 1 : 0);
     if (dir && f.stun <= 0) {
@@ -195,6 +199,7 @@ export class Match {
   /* pilih aksi dari buffer. return true jika aksi dimulai */
   tryAction(f, o, fromCancel) {
     const b = f.buf, I = f.in, air = f.airborne;
+    if (f.silence > 0 && (b.U > 0 || b.C > 0)) { if (b.U === T.bufferFrames || b.C === T.bufferFrames) this.emit('sfx', { name: 'deny' }); b.U = 0; b.C = 0; }
     const fwd = f.fwd(), crawl = f.st.stance === 'crawl';
     if (b.U > 0 && !air && f.meter >= T.meterMax && f.def.ult) { b.U = 0; this.startUlt(f, o); return true; }
     if (b.D > 0 && !air && !fromCancel) { b.D = 0; return this.startMove(f, this.mk(f, 'D')); }
@@ -230,6 +235,7 @@ export class Match {
     if (D.styles && b.id !== 'D') { const sm = D.styles[f.st.style][g.toLowerCase()]; mod = { dmg: mod.dmg * sm.dmg, s: mod.s + sm.s, reach: mod.reach * sm.reach }; }
     b.s = Math.max(3, b.s + mod.s); b.dmg = Math.round(b.dmg * mod.dmg * f.dmgMul);
     if (b.throwDmg) b.throwDmg = Math.round(b.throwDmg * f.dmgMul);
+    if (f.blind > 0) mod.reach *= .7;
     b.box = [b.box[0] * f.size, b.box[1] * f.size * mod.reach, b.box[2] * f.size, b.box[3] * f.size];
     if (b.air) { b.r = 0; }
     b.kind = b.grab ? 'grab' : 'melee';
@@ -287,11 +293,11 @@ export class Match {
       case 'zone': if (m.zone.f === mf) this.spawnZone(f, m); break;
       case 'dash': if (m.hop && mf === m.s) { f.vy = m.hop; f.y = .02; } if (act) { f.vx = f.face * m.vx; if (mf % 3 === 0) this.emit('dust', { x: f.x, y: 0 }); } else if (mf === m.s + m.a) f.vx = 0; break;
       case 'taunt': if (mf === m.s) this.doTaunt(f, o, m); break;
-      case 'style': if (mf === m.s) { f.st.style = (f.st.style + 1) % f.def.styles.length; const sn = f.def.styles[f.st.style]; this.emit('banner', { who: f.side, text: 'GAYA ' + sn.name, color: sn.color }); this.emit('sfx', { name: 'switch' }); } break;
+      case 'style': if (mf === m.s) { f.st.style = (f.st.style + 1) % f.def.styles.length; const sn = f.def.styles[f.st.style]; f.meter = Math.min(100, f.meter + (m.meter || 0)); this.emit('banner', { who: f.side, text: 'GAYA ' + sn.name, color: sn.color }); this.emit('sfx', { name: 'switch' }); } break;
       case 'teleport': if (mf === m.s) this.doTeleport(f, o, m); break;
       case 'buff': if (mf === m.s) { f.st.mode = m.mode; f.st.modeF = m.dur; this.emit('sfx', { name: 'powerup' }); this.emit('burst', { x: f.x, y: 1, color: f.def.accent }); } break;
       case 'stance': if (mf === m.s) { f.st.stance = f.st.stance === 'crawl' ? 'stand' : 'crawl'; this.emit('sfx', { name: 'switch' }); } break;
-      case 'fxzone': if (mf === m.s) { o.fxF = m.dur; f.meter = Math.min(T.meterMax, f.meter + m.meter); this.emit('sfx', { name: 'energy' }); } break;
+      case 'fxzone': if (mf === m.s) { o.fxF = m.dur; if (m.confuse) this.setStatus(o, 'confuse', m.confuse); f.meter = Math.min(T.meterMax, f.meter + m.meter); this.emit('sfx', { name: 'energy' }); } break;
       case 'beam': this.tickBeam(f, o, m); break;
       case 'machine': if (mf === m.s) this.spawnMachine(f, m); break;
       case 'rain': if (mf === m.s) this.startRain(f, o, m); break;
@@ -317,7 +323,12 @@ export class Match {
     if (f.hitSet.has(key)) return;
     const hb = this.worldBox(f, m.box);
     // barrier
-    for (const br of this.barriers) if (br.owner !== f && this.overlapBarrier(hb, br)) { if (!f.hitSet.has('b' + br.id)) { f.hitSet.add('b' + br.id); this.hitBarrier(br, f); } }
+    for (const br of this.barriers) if (br.owner !== f && this.overlapBarrier(hb, br)) { if (!f.hitSet.has('b' + br.id)) { f.hitSet.add('b' + br.id); this.hitBarrier(br, f, true); } }
+    if (m.sweep && !f.hitSet.has('sw')) { f.hitSet.add('sw'); let n = 0; const sw = z => z.x - (z.w || 1) / 2 < hb.x1 && z.x + (z.w || 1) / 2 > hb.x0;
+      for (const br of this.barriers) if (br.owner !== f && this.overlapBarrier(hb, br)) { br.life = 0; n++; this.emit('burst', { x: br.x, y: .8, color: '#fff' }); }
+      for (const z of this.zones) if (z.owner !== f && sw(z)) { z.life = 0; n++; }
+      for (const q of this.proj) if (q.owner !== f && q.x > hb.x0 - .3 && q.x < hb.x1 + .3) { q.life = 0; n++; }
+      if (n) { this.emit('banner', { who: f.side, text: 'BERSIH!', color: '#ffe082' }); this.emit('sfx', { name: 'break' }); } }
     if (m.kind === 'grab') { if (this.boxHit(hb, o.hurt) && this.canBeGrabbed(o)) { f.hitSet.add(key); this.doThrow(f, o, m); } return; }
     if (this.boxHit(hb, o.hurt)) {
       f.hitSet.add(key);
@@ -349,9 +360,10 @@ export class Match {
     }
     // guard
     const inFront = (att.x - def.x) * def.face >= -.2;
-    const canGuard = !def.airborne && inFront && ['idle', 'walk', 'crouch', 'guard', 'block', 'land'].includes(def.state) && !m.grab && !m.unblockable;
+    const canGuard = def.noGuard <= 0 && !def.airborne && inFront && ['idle', 'walk', 'crouch', 'guard', 'block', 'land'].includes(def.state) && !m.grab && !m.unblockable;
     const wantsGuard = def.in.G || def.back();
-    if (canGuard && wantsGuard) {
+    if (canGuard && wantsGuard && m.guardBreak) { this.emit('banner', { who: def.side, text: 'GUARD BREAK!', color: '#ff7043' }); this.emit('sfx', { name: 'break' }); }
+    else if (canGuard && wantsGuard) {
       const needLow = m.low, needHigh = m.high;
       const guardOK = !(needLow && !def.crouch) && !(needHigh && def.crouch && !def.in.G);
       if (guardOK) return this.blocked(att, def, m, pt);
@@ -361,7 +373,7 @@ export class Match {
 
   blocked(att, def, m, pt) {
     const pg = def.guardF <= (def.def.pgWin || T.perfectGuardWin) && def.in.G;
-    const chip = Math.round(m.dmg * T.chipRatio * def.takenMul);
+    const chip = Math.round(m.dmg * (m.chip != null ? m.chip : T.chipRatio) * def.takenMul);
     if (chip > 0 && def.hp - chip > 1) this.damage(def, chip, att, true);
     def.state = 'block'; def.stun = pg ? Math.max(3, Math.floor(m.bs * .4)) : m.bs + (att.st.rage ? 2 : 0); def.stunMax = def.stun; def.stf = 0; def.vx = -def.face * clamp(m.kb * (pg ? .4 : .7), .4, 4);
     def.crouch = def.crouch;
@@ -380,11 +392,11 @@ export class Match {
   landed(att, def, m, pt) {
     const scale = Math.max(T.comboScaleMin, Math.pow(T.comboScale, def.comboTaken));
     let dmg = Math.round((m.dmg || 0) * scale * def.takenMul);
-    if (m.isProj && m.dmg) dmg = Math.round(dmg);
+    if (m.wallBonus && Math.abs(def.x) > T.arenaHalf - 1.5) { dmg += m.wallBonus; this.emit('banner', { who: def.side, text: 'TEMBOK!', color: '#ffcc80' }); }
     const wasAir = def.airborne;
     this.damage(def, dmg, att);
     def.comboTaken++; def.comboDmg += dmg; att.comboHits = def.comboTaken; att.stats.hits++; att.stats.maxCombo = Math.max(att.stats.maxCombo, def.comboTaken);
-    att.meter = Math.min(100, att.meter + (m.gain || 5) * (att.st.rage ? 1.4 : 1)); def.meter = Math.min(100, def.meter + dmg * .12);
+    att.meter = Math.min(100, att.meter + (m.gain || 5) * (att.st.rage ? 1.4 : 1)); if (def.wet <= 0) def.meter = Math.min(100, def.meter + dmg * .12);
     att.connected = true; att.cancelUntil = att.mf + 14; def.lastHitBy = att;
     // tembus aksi lawan
     if (def.state === 'atk') { def.move = null; def.armor = false; }
@@ -402,9 +414,32 @@ export class Match {
     this.emit('sfx', { name: m.sfx || (power === 3 ? 'hit_h' : power === 2 ? 'hit_m' : 'hit_l') });
     if (power >= 2) this.emit('voice', { who: def.side, kind: 'hit' });
     if (power === 3) this.shakeAmt = Math.max(this.shakeAmt, .5);
+    this.applyOnHit(att, def, m);
     if (def.comboTaken >= 3) this.emit('combo', { who: att.side, n: def.comboTaken, dmg: def.comboDmg });
     if (def.hp <= 0) { /* ko ditangani di fightStep */ }
     return true;
+  }
+  /* efek status jurus (bobot gameplay tiap skill) */
+  setStatus(def, k, frames) { if (!(frames > 0)) return; const was = def[k] > 0; def[k] = Math.max(def[k], frames); if (!was && STATUS_TXT[k]) this.emit('banner', { who: def.side, text: STATUS_TXT[k][0], color: STATUS_TXT[k][1] }); }
+  applyOnHit(att, def, m) {
+    for (const k of ['silence', 'noGuard', 'blind', 'marked', 'confuse', 'wet', 'noJump']) if (m[k]) this.setStatus(def, k, m[k]);
+    if (m.stealMeter) { const n = Math.min(def.meter, m.stealMeter); def.meter -= n; att.meter = Math.min(100, att.meter + n); }
+    if (m.meterDrain) def.meter = Math.max(0, def.meter - m.meterDrain);
+    if (m.cdAdd) for (let i = 0; i < 3; i++) if (def.cd[i] > 0 || def.cdMax[i] > 1) def.cd[i] = Math.min(600, def.cd[i] + m.cdAdd);
+    if (m.cdRefund) for (let i = 0; i < 3; i++) att.cd[i] = Math.max(0, att.cd[i] - m.cdRefund);
+    if (m.heal) att.hp = Math.min(att.maxHp, att.hp + m.heal);
+    if (m.pull && !def.airborne) { def.x = clamp(att.x + att.face * Math.max(.9 * att.size, Math.abs(def.x - att.x) - m.pull), -T.arenaHalf, T.arenaHalf); this.emit('banner', { who: def.side, text: 'DITARIK!', color: '#a5d6a7' }); }
+    if (m.lock) { def.state = 'locked'; def.stun = m.lock; def.stunMax = m.lock; def.vx = 0; def.vy = 0; def.y = 0; this.emit('banner', { who: def.side, text: 'TERLILIT!', color: '#90caf9' }); }
+  }
+  applyAfter(f, o, u) {
+    const a = u.after; if (!a) return;
+    for (const k of ['silence', 'noGuard', 'blind', 'marked', 'confuse', 'wet', 'noJump']) if (a[k]) this.setStatus(o, k, a[k]);
+    if (a.meterDrain) o.meter = Math.max(0, o.meter - a.meterDrain);
+    if (a.debuff) { o.debuff = Math.max(o.debuff, a.debuff); this.emit('banner', { who: o.side, text: 'MALU!', color: '#b39ddb' }); }
+    const sf = a.self; if (sf) {
+      if (sf.heal) f.hp = Math.min(f.maxHp, f.hp + sf.heal); if (sf.meter) f.meter = Math.min(100, f.meter + sf.meter); if (sf.stance) f.st.stance = sf.stance;
+      if (sf.rage && !f.st.rage) { f.st.rage = true; f.st.rageUsed = true; f.st.rageF = T.rageDur; this.emit('rage', { who: f.side, text: f.def.rage }); this.emit('sfx', { name: 'rage' }); }
+    }
   }
   damage(def, n, att, chip) {
     if (this.training && def.hp - n < 1) n = def.hp - 1;
@@ -453,6 +488,7 @@ export class Match {
     this.proj.push({ owner: f, x, y, vx, vy, g: sp.g || 0, w: sp.w, h: sp.h, life: sp.life,
       dmg: Math.round(sp.dmg * f.dmgMul), hs: sp.hs, bs: sp.bs, kb: sp.kb, sprite: sp.sprite, pierce: !!sp.pierce, hit: new Set(), rehit: sp.rehit, age: 0, spin: !!sp.spin, face: f.face, isProj: true, gain: 5, sfx: sp.hitSfx || null, low: !!sp.low, kd: !!sp.kd, ky: sp.ky,
       floor: sp.floor, boom: sp.boom, fx: sp.fx });
+    const pj = this.proj[this.proj.length - 1]; for (const k of FXK) if (sp[k] != null) pj[k] = sp[k];
   }
   updateProj() {
     for (const p of this.proj) {
@@ -464,6 +500,7 @@ export class Match {
       if (p.y < 0 && p.g > 0) p.life = 0;
       if (p.x < -T.arenaHalf - 3 || p.x > T.arenaHalf + 3) p.life = 0;
       if (p.life <= 0) continue;
+      if (p.erase) for (const q of this.proj) if (q.owner !== p.owner && q.life > 0 && Math.abs(q.x - p.x) < (p.w + q.w) / 2 && Math.abs(q.y - p.y) < (p.h + q.h) / 2 + .4) { q.life = 0; this.emit('burst', { x: q.x, y: q.y, color: '#fff' }); this.emit('sfx', { name: 'clang' }); }
       const hb = { x0: p.x - p.w / 2, x1: p.x + p.w / 2, y0: p.y - p.h / 2, y1: p.y + p.h / 2 };
       for (const br of this.barriers) if (br.owner !== p.owner && this.overlapBarrier(hb, br) && !p.hit.has('b' + br.id)) { p.hit.add('b' + br.id); this.hitBarrier(br, p.owner); if (!p.pierce) p.life = 0; }
       if (p.life <= 0) continue;
@@ -484,20 +521,20 @@ export class Match {
   spawnBarrier(f, m) {
     const b = m.barrier; this.barriers = this.barriers.filter(x => !(x.owner === f && x.slot === m.slot));
     const bx = clamp(f.x + f.face * b.ox * f.size, -T.arenaHalf, T.arenaHalf);
-    const br = { id: ++this.uid || (this.uid = 1), owner: f, slot: m.slot, x: bx, w: b.w, h: b.h * f.size, hp: b.hp, life: b.life, sprite: b.sprite, age: 0, shake: 0 };
+    const br = { id: ++this.uid || (this.uid = 1), owner: f, slot: m.slot, x: bx, w: b.w, h: b.h * f.size, hp: b.hp, life: b.life, sprite: b.sprite, age: 0, shake: 0, recoil: !!b.recoil };
     this.barriers.push(br); this.emit('sfx', { name: 'barrier' }); this.emit('dust', { x: bx, y: 0 });
     if (b.spawnHit) {
       const o = this.opp(f); const hb = { x0: bx - b.spawnHit.w / 2, x1: bx + b.spawnHit.w / 2, y0: 0, y1: b.h };
-      if (this.boxHit(hb, o.hurt)) this.resolveHit(f, o, Object.assign({ gain: 6, isProj: true, sfx: 'hit_h' }, b.spawnHit, { bs: 12, dmg: Math.round(b.spawnHit.dmg * f.dmgMul), launch: false }), { x: bx, y: 1 });
+      if (this.boxHit(hb, o.hurt)) this.resolveHit(f, o, Object.assign({ gain: 6, isProj: true, sfx: 'hit_h' }, b.spawnHit, { bs: 12, dmg: Math.round(b.spawnHit.dmg * f.dmgMul), launch: !!b.spawnHit.launch }), { x: bx, y: 1 });
     }
     // dorong lawan keluar bila terjepit
     const o = this.opp(f); if (Math.abs(o.x - bx) < br.w / 2 + .25 && !o.airborne) o.x = bx + (o.x >= bx ? 1 : -1) * (br.w / 2 + .3);
   }
-  hitBarrier(br, hitter) { br.hp--; br.shake = 8; this.emit('hit', { x: br.x, y: br.h * .6, power: 1, who: -1 }); this.emit('sfx', { name: 'clang' }); if (br.hp <= 0) { br.life = 0; this.emit('burst', { x: br.x, y: br.h / 2, color: '#fff' }); this.emit('sfx', { name: 'break' }); } }
+  hitBarrier(br, hitter, melee) { br.hp--; br.shake = 8; if (br.recoil && melee && hitter && hitter.state === 'atk') { hitter.state = 'hit'; hitter.stun = 18; hitter.stunMax = 18; hitter.vx = -hitter.face * 3; hitter.move = null; this.emit('banner', { who: hitter.side, text: 'MENTAL!', color: '#90caf9' }); } this.emit('hit', { x: br.x, y: br.h * .6, power: 1, who: -1 }); this.emit('sfx', { name: 'clang' }); if (br.hp <= 0) { br.life = 0; this.emit('burst', { x: br.x, y: br.h / 2, color: '#fff' }); this.emit('sfx', { name: 'break' }); } }
   spawnZone(f, m) {
     const z = m.zone; this.zones = this.zones.filter(x => !(x.owner === f && x.slot === m.slot));
     const zx = clamp(f.x + f.face * z.ox * f.size, -T.arenaHalf, T.arenaHalf);
-    this.zones.push(Object.assign({}, z, { owner: f, slot: m.slot, x: zx, age: 0, life: z.life, tick: 0, used: false, dmgMul: f.dmgMul }));
+    this.zones.push(Object.assign({}, z, { owner: f, slot: m.slot, x: zx, age: 0, life: z.life, tick: 0, used: false, dmgMul: f.dmgMul, left: z.effect === 'marbles' ? 8 : 0, cool: 0 }));
     this.emit('sfx', { name: z.sprite === 'kelereng' ? 'marbles' : z.effect === 'slick' ? 'splash' : z.effect === 'smoke' ? 'engine' : z.effect === 'wind' ? 'wind' : 'zone' });
   }
   updateZones() {
@@ -505,7 +542,8 @@ export class Match {
       z.age++; z.life--; if (z.life <= 0) continue;
       const o = this.opp(z.owner), inside = Math.abs(o.x - z.x) < z.w / 2 + T.bodyW / 2 && o.y < 1.2 && o.state !== 'ko';
       switch (z.effect) {
-        case 'slow': if (inside) { o.slowF = 3; o.slowMag = z.mag; } break;
+        case 'slow': if (inside) { o.slowF = 3; o.slowMag = z.mag; if (z.noJump) { o.noJump = Math.max(o.noJump, 3); } } break;
+        case 'marbles': if (z.cool > 0) z.cool--; if (inside && z.cool <= 0 && !o.airborne && ACTIONABLE.has(o.state) && Math.abs(o.vx) > .3) { z.cool = 36; z.left--; o.state = 'launched'; o.vy = 3.4; o.y = .05; o.vx = Math.sign(o.vx) * 2.4; o.kdOnLand = true; o.crouch = false; this.damage(o, Math.round(z.dmg * z.dmgMul), z.owner); this.emit('hit', { x: o.x, y: .3, power: 2, who: o.side }); this.emit('banner', { who: o.side, text: 'KEPELESET KELERENG!', color: '#ffd54f' }); this.emit('sfx', { name: 'marbles' }); if (z.left <= 0) z.life = Math.min(z.life, 20); } break;
         case 'slick':
           if (inside && !o.airborne && ACTIONABLE.has(o.state) && o.state !== 'jump') {
             o.slickT++; if (o.state === 'walk') o.vx *= 1.5;
@@ -513,9 +551,10 @@ export class Match {
             if (o.slickT >= 26) { o.slickT = 0; o.state = 'launched'; o.vy = 4.2; o.y = .05; o.vx = (o.x >= z.x ? 1 : -1) * 3; o.kdOnLand = true; o.crouch = false; this.damage(o, Math.round(z.dmg * z.dmgMul), z.owner); this.emit('hit', { x: o.x, y: .3, power: 2, who: o.side }); this.emit('banner', { who: o.side, text: 'KEPELESET!', color: '#ffd54f' }); }
           } else if (o.slickT > 0) o.slickT = Math.max(0, o.slickT - 2);
           break;
-        case 'wind': if (inside || Math.abs(o.x - z.x) < z.w / 2 + 1) { const dir = o.x >= z.owner.x ? 1 : -1; if (!o.airborne || true) o.x = clamp(o.x + dir * z.mag * DT, -T.arenaHalf, T.arenaHalf); if (z.age % 20 === 0 && z.dmgTick) this.damage(o, z.dmgTick, z.owner, true); } break;
-        case 'trap': if (inside && !z.used && !o.airborne) { z.used = true; z.life = 12; o.state = 'locked'; o.stun = z.stun; o.stunMax = z.stun; o.vx = 0; this.damage(o, Math.round(z.dmg * z.dmgMul), z.owner); o.crouch = false; this.emit('banner', { who: o.side, text: 'KENA UTANG!', color: '#ffd54f' }); this.emit('hit', { x: o.x, y: .8, power: 2, who: o.side }); this.emit('sfx', { name: 'trap' }); z.owner.meter = Math.min(100, z.owner.meter + 8); } break;
-        case 'smoke': if (inside && z.age % (z.tickEvery || 10) === 0) { this.damage(o, z.dmgTick, z.owner, true); o.meter = Math.min(100, o.meter + .6); if (z.age % 30 === 0) this.emit('sfx', { name: 'cough' }); } break;
+        case 'wind': for (const q of this.proj) if (q.owner !== z.owner && q.life > 0 && Math.abs(q.x - z.x) < z.w / 2 && !q.big) { q.owner = z.owner; q.vx = -q.vx * 1.15; q.face = -q.face; q.hit.clear(); this.emit('banner', { who: z.owner.side, text: 'TERTIUP BALIK!', color: '#b3e5fc' }); this.emit('sfx', { name: 'wind' }); }
+          if (inside || Math.abs(o.x - z.x) < z.w / 2 + 1) { const dir = o.x >= z.owner.x ? 1 : -1; if (!o.airborne || true) o.x = clamp(o.x + dir * z.mag * DT, -T.arenaHalf, T.arenaHalf); if (z.age % 20 === 0 && z.dmgTick) this.damage(o, z.dmgTick, z.owner, true); } break;
+        case 'trap': if (inside && !z.used && !o.airborne) { z.used = true; z.life = 12; o.state = 'locked'; o.stun = z.stun; o.stunMax = z.stun; o.vx = 0; this.damage(o, Math.round(z.dmg * z.dmgMul), z.owner); if (z.steal) { const n = Math.min(o.meter, z.steal); o.meter -= n; z.owner.meter = Math.min(100, z.owner.meter + n); } o.crouch = false; this.emit('banner', { who: o.side, text: 'KENA UTANG!', color: '#ffd54f' }); this.emit('hit', { x: o.x, y: .8, power: 2, who: o.side }); this.emit('sfx', { name: 'trap' }); z.owner.meter = Math.min(100, z.owner.meter + 8); } break;
+        case 'smoke': if (inside && z.noGuard) o.noGuard = Math.max(o.noGuard, 3); if (inside && z.age % (z.tickEvery || 10) === 0) { this.damage(o, z.dmgTick, z.owner, true); o.meter = Math.min(100, o.meter + .6); if (z.age % 30 === 0) this.emit('sfx', { name: 'cough' }); } break;
       }
     }
     this.zones = this.zones.filter(z => z.life > 0);
@@ -575,7 +614,7 @@ export class Match {
       this.proj.push(p); m.rideProj = p; f.hidden = true; f.invuln = 9999; this.emit('sfx', { name: 'motor' }); this.emit('smoke', { x: f.x, y: .6 });
     }
     if (m.rideProj && !m.rideDone && (!this.proj.includes(m.rideProj) || f.mf > m.s + 240)) {
-      m.rideDone = true; m.rideEnd = f.mf; f.hidden = false; f.invuln = 12; f.x = clamp(m.rideProj.x - f.face * 0, -half + .6, half - .6); f.face = this.opp(f).x > f.x ? 1 : -1;
+      this.applyAfter(f, this.opp(f), m); m.rideDone = true; m.rideEnd = f.mf; f.hidden = false; f.invuln = 12; f.x = clamp(m.rideProj.x - f.face * 0, -half + .6, half - .6); f.face = this.opp(f).x > f.x ? 1 : -1;
       this.emit('smoke', { x: f.x, y: .8 }); this.emit('sfx', { name: 'taunt' });
     }
   }
@@ -600,7 +639,7 @@ export class Match {
       const L = f.cineM.launch || { kb: 6, ky: 6 };
       o.state = 'launched'; o.vy = L.ky; o.y = .05; o.vx = f.face * L.kb; o.kdOnLand = true; o.comboTaken = 3; this.emit('sfx', { name: 'throw_hit' }); this.shakeAmt = .8; this.hitstop = 8;
       this.emit('hit', { x: o.x, y: 1, power: 3, who: o.side });
-      f.cineM = null; this.toIdle(f);
+      this.applyAfter(f, o, f.cineM); f.cineM = null; this.toIdle(f);
     }
     if (o.hp <= 0 && f.cineM) { /* kill awal: hentikan */ o.hp = Math.max(0, o.hp); }
   }
@@ -615,14 +654,14 @@ export class Match {
         }
         if (rel === m.a - 1) {
           const hb = this.worldBox(f, m.box);
-          if (this.boxHit(hb, o.hurt)) { this.resolveHit(f, o, { dmg: m.finish, hs: 30, bs: 14, kb: 8, kd: true, launch: true, gain: 0, isProj: true, sfx: 'hit_h' }, { x: o.x, y: 1.1 }); this.shakeAmt = .8; }
+          if (this.boxHit(hb, o.hurt)) { this.resolveHit(f, o, { dmg: m.finish, hs: 30, bs: 14, kb: 8, kd: true, launch: true, gain: 0, isProj: true, sfx: 'hit_h', confuse: m.finishConfuse || 0 }, { x: o.x, y: 1.1 }); this.shakeAmt = .8; }
         }
       }
     }
   }
   spawnMachine(f, m) {
     const s = m.spawn; const x0 = f.x - f.face * 1.8;
-    this.proj.push({ owner: f, x: x0, y: s.h / 2, vx: s.vx * f.face, vy: 0, g: 0, w: s.w, h: s.h, life: s.life, dmg: Math.round(s.dmg * f.dmgMul), hs: s.hs, bs: s.bs, kb: s.kb, sprite: s.sprite, pierce: true, hit: new Set(), rehit: s.every, age: 0, face: f.face, isProj: true, gain: 3, big: true });
+    this.proj.push({ owner: f, x: x0, y: s.h / 2, vx: s.vx * f.face, vy: 0, g: 0, w: s.w, h: s.h, life: s.life, dmg: Math.round(s.dmg * f.dmgMul), hs: s.hs, bs: s.bs, kb: s.kb, sprite: s.sprite, pierce: true, hit: new Set(), rehit: s.every, age: 0, face: f.face, isProj: true, gain: 3, big: true, noGuard: s.noGuard });
     this.emit('sfx', { name: 'engine' });
   }
   startRain(f, o, m) {
@@ -637,7 +676,7 @@ export class Match {
         const o = this.opp(r.owner); r.done = true;
         this.emit('rain_hit', { x: r.x, item: r.item });
         const hb = { x0: r.x - .55, x1: r.x + .55, y0: 0, y1: 2.2 };
-        if (this.boxHit(hb, o.hurt)) this.resolveHit(r.owner, o, { dmg: r.m.dmg, hs: r.m.hs, bs: 9, kb: .6, gain: 2, isProj: true, sfx: 'hit_m' }, { x: r.x, y: 1.0 });
+        if (this.boxHit(hb, o.hurt)) { const d = { dmg: r.m.dmg, hs: r.m.hs, bs: 9, kb: .6, gain: 2, isProj: true, sfx: 'hit_m' }; for (const k of FXK) if (r.m[k] != null) d[k] = r.m[k]; this.resolveHit(r.owner, o, d, { x: r.x, y: 1.0 }); }
         else this.emit('dust', { x: r.x, y: 0 });
       } }
     }
@@ -652,7 +691,7 @@ export class Match {
       if (f.y <= 0 && f.vy < 0) { f.y = 0; f.vy = 0; this.land(f); }
     } else if (f.state === 'jump' || (f.state === 'atk' && f.airborne) || (f.state === 'hit' && f.airborne)) {
       f.vy -= T.gravity * DT; f.y += f.vy * DT; f.x += f.vx * DT;
-      if (f.y <= 0) { f.y = 0; f.vy = 0; if (f.state === 'atk' && f.move && f.move.hop && !f.move.landed) { f.move.landed = true; this.emit('shock', { x: f.x }); this.emit('sfx', { name: 'thud' }); this.shakeAmt = Math.max(this.shakeAmt, .5); } if (f.state === 'jump') { f.state = 'land'; f.stf = 0; f.vx = 0; this.emit('dust', { x: f.x, y: 0 }); this.emit('sfx', { name: 'land' }); } else if (f.state === 'hit') { f.state = 'hit'; } }
+      if (f.y <= 0) { f.y = 0; f.vy = 0; if (f.state === 'atk' && f.move && f.move.hop && !f.move.landed) { f.move.landed = true; this.emit('shock', { x: f.x }); this.emit('sfx', { name: 'thud' }); this.shakeAmt = Math.max(this.shakeAmt, .5); const oo = this.opp(f); if (f.move.shockDmg && !oo.airborne && Math.abs(oo.x - f.x) < f.move.shockR) this.resolveHit(f, oo, { dmg: Math.round(f.move.shockDmg * f.dmgMul), hs: 24, bs: 12, kb: 3.4, gain: 5, isProj: true, sfx: 'hit_h' }, { x: oo.x, y: .3 }); } if (f.state === 'jump') { f.state = 'land'; f.stf = 0; f.vx = 0; this.emit('dust', { x: f.x, y: 0 }); this.emit('sfx', { name: 'land' }); } else if (f.state === 'hit') { f.state = 'hit'; } }
     } else {
       f.x += f.vx * DT;
       if (f.state === 'hit' || f.state === 'block' || f.state === 'down' || f.state === 'getup') f.vx *= .86;

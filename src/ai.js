@@ -2,13 +2,13 @@
 import { emptyIn } from './combat.js';
 
 const LEVELS = {
-  1: { react: 26, aggr: .35, block: .25, combo: .35, special: .25, think: 18 },
-  2: { react: 15, aggr: .55, block: .5, combo: .6, special: .4, think: 12 },
-  3: { react: 8, aggr: .75, block: .75, combo: .85, special: .55, think: 8 }
+  1: { react: 26, aggr: .35, block: .25, combo: .35, special: .25, think: 18, rest: [70, 120], comboMax: 1, burst: 2 },
+  2: { react: 15, aggr: .55, block: .5, combo: .6, special: .4, think: 12, rest: [42, 85], comboMax: 2, burst: 2 },
+  3: { react: 8, aggr: .75, block: .75, combo: .85, special: .55, think: 8, rest: [26, 55], comboMax: 3, burst: 3 }
 };
 
 export class AI {
-  constructor(level, rng) { this.L = LEVELS[level] || LEVELS[2]; this.rng = rng; this.hold = emptyIn(); this.t = 0; this.plan = 'wait'; this.pulse = null; this.seeBlock = 0; this.lastOppF = -1; this.dummy = null; }
+  constructor(level, rng) { this.L = LEVELS[level] || LEVELS[2]; this.rng = rng; this.hold = emptyIn(); this.t = 0; this.plan = 'wait'; this.pulse = null; this.seeBlock = 0; this.lastOppF = -1; this.dummy = null; this.wasAtk = false; this.restT = 0; this.comboLeft = 0; this.atkN = 0; this.wasHit = false; }
   /* dummy: null | 'stand' | 'crouch' | 'jump' | 'guard' | 'guardlow' */
   think(m, me, opp) {
     const I = emptyIn(), L = this.L, r = this.rng;
@@ -23,10 +23,16 @@ export class AI {
     const projThreat = m.proj.some(p => p.owner !== me && Math.abs(p.x - me.x) < 2.6 && (p.vx * (me.x - p.x) > 0));
     if (threat || projThreat) { this.seeBlock++; } else this.seeBlock = 0;
     if ((threat || projThreat) && this.seeBlock === L.react && r() < L.block && !me.airborne) { this.guardT = 14 + (r() * 14 | 0); this.guardLow = opp.move && opp.move.low; }
+    // ── JEDA SERANGAN: setelah menyerang AI mundur/menjaga sebentar → pemain punya celah membalas
+    if (me.state === 'atk') this.wasAtk = true;
+    else if (this.wasAtk) { this.wasAtk = false; this.atkN++; this.comboLeft = L.comboMax; const long = this.atkN % L.burst === 0; this.restT = Math.round(L.rest[0] + r() * (L.rest[1] - L.rest[0]) * (long ? 1.6 : 1)); }
+    if (me.state === 'hit' || me.state === 'launched') { this.wasHit = true; }
+    else if (this.wasHit && ['idle', 'walk', 'guard'].includes(me.state)) { this.wasHit = false; this.restT = Math.max(this.restT, 14 + (r() * 16 | 0)); }
+    if (this.restT > 0 && ['idle', 'walk', 'crouch', 'guard', 'land'].includes(me.state)) { this.restT--; return this.restInput(me, opp, I, dist, away, toward, threat || projThreat); }
     if (this.guardT > 0) { this.guardT--; I.G = 1; if (this.guardLow) I.d = 1; I[away] = 0; return I; }
     if (!actionable) {
       // cancel dalam combo
-      if (me.state === 'atk' && me.connected && r() < L.combo * .25) return this.comboPress(me, opp, I);
+      if (me.state === 'atk' && me.connected && this.comboLeft > 0 && r() < L.combo * .25) { this.comboLeft--; return this.comboPress(me, opp, I); }
       return I;
     }
     if (me.state === 'jump') { if (r() < .06 && !me.airUsed) I[r() < .5 ? 'A' : 'B'] = 1; return I; }
@@ -47,6 +53,15 @@ export class AI {
       case 'grab': I.D = 1; this.plan = 'wait'; break;
       case 'guard': I.G = 1; break;
     }
+    return I;
+  }
+  /* perilaku saat jeda: tidak menyerang; jaga jarak/menjaga/menunggu */
+  restInput(me, opp, I, dist, away, toward, danger) {
+    const r = this.rng;
+    if (danger && r() < this.L.block) { I.G = 1; return I; }
+    if (dist < 1.7) { if (r() < .6) I[away] = 1; return I; }
+    if (dist > 5.5 && r() < .5) I[toward] = 1;
+    if (this.restT % 40 === 0 && r() < .15) I.d = 1;
     return I;
   }
   decide(m, me, opp, dist) {

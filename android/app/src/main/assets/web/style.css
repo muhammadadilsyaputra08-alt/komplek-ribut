@@ -86,19 +86,19 @@ button{font:inherit;color:inherit;cursor:pointer}
 .fps{position:absolute;right:6px;bottom:4px;font-size:10px;opacity:.7}
 /* ===== kontrol sentuh ===== */
 #touch{z-index:5}.pad{position:absolute;inset:0;pointer-events:none}
-.stick{position:absolute;bottom:calc(16px + var(--sab));width:calc(clamp(130px,38vh,210px)*var(--cs));height:calc(clamp(130px,38vh,210px)*var(--cs));pointer-events:auto;opacity:var(--ca)}.stick.left{left:calc(20px + var(--sal))}.stick.right{right:calc(20px + var(--sar))}
+.stick{position:absolute;bottom:calc(30px + var(--sab));width:calc(clamp(130px,38vh,210px)*var(--cs));height:calc(clamp(130px,38vh,210px)*var(--cs));pointer-events:auto;opacity:var(--ca)}.stick.left{left:calc(var(--edge,40px) + var(--sal))}.stick.right{right:calc(var(--edge,40px) + var(--sar))}
 .stick .base{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.12),rgba(0,0,0,.35));border:4px solid rgba(255,255,255,.55)}
 .stick .base::before,.stick .base::after{content:"";position:absolute;background:rgba(255,255,255,.35)}.stick .base::before{left:50%;top:12%;bottom:12%;width:2px}.stick .base::after{top:50%;left:12%;right:12%;height:2px}
 .stick .knob{position:absolute;left:50%;top:50%;width:42%;height:42%;margin:-21%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d9d0b8 60%,#8a7f68);border:4px solid var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.4)}
-.btns{position:absolute;bottom:calc(12px + var(--sab));width:calc(clamp(270px,66vh,470px)*var(--cs));aspect-ratio:1.55;pointer-events:none;opacity:var(--ca)}.btns.right{right:calc(14px + var(--sar))}.btns.left{left:calc(14px + var(--sal))}
+.btns{position:absolute;bottom:calc(26px + var(--sab));width:calc(clamp(270px,66vh,470px)*var(--cs));aspect-ratio:1.55;pointer-events:none;opacity:var(--ca)}.btns.right{right:calc(var(--edge,40px) + var(--sar))}.btns.left{left:calc(var(--edge,40px) + var(--sal))}
 .tb{position:absolute;aspect-ratio:1;border-radius:50%;border:4px solid var(--ink);font-family:var(--f);font-weight:900;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;box-shadow:0 5px 0 rgba(0,0,0,.5);padding:0;overflow:hidden;color:var(--ink)}
 .tb .l{font-size:clamp(17px,5.4vh,32px)}.tb .s{font-family:system-ui;font-weight:800;font-size:clamp(8px,1.9vh,12px);max-width:94%;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tb.on{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.5);filter:brightness(1.2)}
 .tb .cd{position:absolute;inset:0;background:rgba(0,0,0,.6);transform-origin:bottom;transform:scaleY(var(--cd,0));pointer-events:none}.tb.cool{filter:grayscale(.5)}
 /* kisi 3 baris: bawah (D G U), tengah (A B), kolom kanan jurus (C1 C2 C3) */
-.bD{background:#b39ddb;left:0;bottom:0;width:23%}.bG{background:#4fc3f7;left:25%;bottom:0;width:23%}.bU{background:#e8453c;color:#fff;left:50%;bottom:0;width:26%;filter:grayscale(.7) brightness(.8)}.bU.ready{filter:none;animation:pulse .45s infinite alternate;box-shadow:0 0 18px 4px #ffeb3b}
+.bD{background:#b39ddb;left:0;bottom:0;width:22%}.bG{background:#4fc3f7;left:24%;bottom:0;width:22%}.bU{background:#e8453c;color:#fff;left:48%;bottom:0;width:25%;filter:grayscale(.7) brightness(.8)}.bU.ready{filter:none;animation:pulse .45s infinite alternate;box-shadow:0 0 18px 4px #ffeb3b}
 .bA{background:#ffcf33;left:6%;bottom:40%;width:23%}.bB{background:#ff8a3d;left:32%;bottom:44%;width:25%}
-.bS1{background:#a5d6a7;right:0;bottom:70%;width:20%}.bS2{background:#80cbc4;right:0;bottom:36%;width:20%}.bS3{background:#ce93d8;right:0;bottom:2%;width:20%}
+.bS1{background:#a5d6a7;right:4%;bottom:70%;width:21%}.bS2{background:#80cbc4;right:4%;bottom:36%;width:21%}.bS3{background:#ce93d8;right:4%;bottom:2%;width:21%}
 .compact .stick{width:calc(clamp(96px,28vh,140px)*var(--cs));height:calc(clamp(96px,28vh,140px)*var(--cs))}.compact .btns{width:calc(clamp(200px,46vh,320px)*var(--cs))}.compact .tb .s{display:none}.compact .tb .l{font-size:clamp(13px,4vh,22px)}
 .pad0.compact .btns{left:calc(var(--sal) + 34px + clamp(96px,28vh,140px)*var(--cs));right:auto}
 .pad1.compact .btns{right:calc(var(--sar) + 34px + clamp(96px,28vh,140px)*var(--cs));left:auto}

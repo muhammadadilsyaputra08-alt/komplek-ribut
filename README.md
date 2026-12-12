@@ -42,3 +42,8 @@ Workflow memakai `gradle/actions/setup-gradle` (Gradle 8.7), tanpa `gradlew`. Un
 ## Kontrol keyboard
 P1: WASD · F=A · G=B · H=C · R=D · T=Guard · Y=Ulti — P2: Panah · J=A · K=B · L=C · U=D · I=Guard · O=Ulti.
 C+→ = jurus 2, C+↓ = jurus 3 (atau pakai tombol C2/C3 di layar).
+
+## Efek unik tiap jurus (v1.2)
+Sistem status: **Bisu** (jurus/ulti terkunci), **Guard Rusak**, **Silau** (jangkauan -30%), **Ditandai** (+25% damage diterima), **Bingung** (kiri-kanan terbalik), **Basah** (meter terkunci & lambat), **Kaki Berat** (tak bisa lompat), **Ciut** (damage -35%).
+Setiap jurus punya efek berbeda (lihat Daftar Jurus di game). `node tools/effecttest.mjs` menguji bahwa 52 jurus/ulti semuanya berdampak.
+AI kini punya jeda setelah menyerang (Mudah ~2,9 dtk, Normal ~1,5 dtk, Sulit ~1,2 dtk) dan batas rantai kombo.

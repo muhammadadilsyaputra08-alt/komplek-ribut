@@ -1,5 +1,5 @@
 /* KOMPLEK RIBUT — aplikasi: layar UI, sesi pertandingan, mode (Versus/Story/Survival/Latihan/Turnamen), loop game. */
-import { ROSTER, BY_ID, RIVAL, STORY, MODES, TUNE } from './data.js';
+import { ROSTER, BY_ID, RIVAL, STORY, MODES, TUNE, EFFECT_TXT } from './data.js';
 import { Match, mulberry32, DT } from './combat.js';
 import { AI } from './ai.js';
 import { Arena } from './arena3d.js';
@@ -231,7 +231,7 @@ function movesHtml(r) {
   <div class="mv" style="font-size:clamp(10px,2.3vh,14px);line-height:1.45"><span>A</span> Ringan (rantai A-A-A) · <span>B</span> Berat · <span>↓+A/B</span> Jongkok · <span>↑+B</span> Uppercut (launcher) · <span>→+B</span> Tendangan atas · <span>Lompat+A/B</span> Udara · <span>D</span> Banting (tembus jaga) · <span>G</span> Jaga (tahan, atau tahan arah belakang) · tap G tepat saat kena = <b>Perfect Guard</b><br>
   ${r.specials.map((s, k) => `<span>${['C1 (C)', 'C2 (→+C)', 'C3 (↓+C)'][k]}</span> ${s.name} — ${specialDesc(s)}`).join('<br>')}<br><span>ULTI (U)</span> ${r.ult.name} — butuh Rage Meter penuh<br><span>Mode</span> ${r.rage}: otomatis aktif saat HP &lt; 30% (damage +15%, meter lebih cepat)<br><span>Unik</span> ${r.unique}</div>`;
 }
-const specialDesc = s => ({ proj: 'proyektil', barrier: 'penghalang sementara', zone: 'zona area', dash: 'dash menyerang', melee: 'serangan dekat', taunt: 'intimidasi', style: 'ganti gaya', teleport: 'teleportasi', buff: 'mode nekat', stance: 'ganti stance', counter: 'counter/penangkis', fxzone: 'efek visual + meter' }[s.kind] || '') + (s.cd ? ` · cooldown ${(s.cd / 60).toFixed(1)}d` : '');
+const specialDesc = s => (EFFECT_TXT[s.id] ? '<b>' + EFFECT_TXT[s.id] + '</b> · ' : '') + ({ proj: 'proyektil', barrier: 'penghalang sementara', zone: 'zona area', dash: 'dash menyerang', melee: 'serangan dekat', taunt: 'intimidasi', style: 'ganti gaya', teleport: 'teleportasi', buff: 'mode nekat', stance: 'ganti stance', counter: 'counter/penangkis', fxzone: 'efek visual + meter' }[s.kind] || '') + (s.cd ? ` · cooldown ${(s.cd / 60).toFixed(1)}d` : '');
 function showMoves(back, pid) {
   const idx = pid != null ? ROSTER.findIndex(r => r.id === pid) : 9;
   const render = i => { ui.querySelector('.mvbody').innerHTML = movesHtml(ROSTER[i]); ui.querySelectorAll('.mvtabs button').forEach((b, k) => b.classList.toggle('on', k === i)); };
@@ -246,7 +246,7 @@ function showSettings(back) {
   show('set', `<div class="panel"><div class="top" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><button class="btn sm ghost" data-act="${back}">‹ Kembali</button><h2 class="t" style="margin:0;color:var(--yel);font-size:clamp(16px,4vh,28px)">PENGATURAN</h2><span></span></div>
     ${sl('music', 'Musik')}${sl('sfx', 'Efek suara')}${sl('voice', 'Suara karakter')}${sw('tts', 'Dialog bersuara (Text-to-Speech perangkat)')}${sw('haptic', 'Getar (haptik)')}${sw('shake', 'Guncangan layar')}
     <div class="sr"><span>Kualitas grafis</span><div class="seg">${['Rendah', 'Sedang', 'Tinggi'].map((l, i) => `<button data-act="q" data-v="${i}" class="${(settings.quality ?? 1) === i ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-    <div class="sr"><span>Ukuran kontrol</span><input type="range" min=".7" max="1.4" step=".05" value="${settings.ctrlSize}" data-k="ctrlSize"></div><div class="sr"><span>Opasitas kontrol</span><input type="range" min=".3" max="1" step=".05" value="${settings.ctrlAlpha}" data-k="ctrlAlpha"></div>
+    <div class="sr"><span>Ukuran kontrol</span><input type="range" min=".7" max="1.4" step=".05" value="${settings.ctrlSize}" data-k="ctrlSize"></div><div class="sr"><span>Opasitas kontrol</span><input type="range" min=".3" max="1" step=".05" value="${settings.ctrlAlpha}" data-k="ctrlAlpha"></div><div class="sr"><span>Jarak kontrol dari tepi layar</span><input type="range" min="0" max="100" step="4" value="${settings.ctrlEdge}" data-k="ctrlEdge"></div>
     ${sw('lefty', 'Mode kidal (joystick di kanan)')}${sw('boxes', 'Tampilkan hitbox (debug)')}${sw('fps', 'Tampilkan FPS')}<div style="text-align:center;font-size:11px;opacity:.6;margin-top:8px">KOMPLEK RIBUT v1.0 · Aset: arena GLB & karakter UCS · Audio hasil sintesis</div></div>`);
 }
 function showVS(cfg, next) {
@@ -340,7 +340,7 @@ const onAct = e => {
 };
 ui.addEventListener('click', onAct); hudEl.addEventListener('click', onAct);
 let survCarry = null;
-ui.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.k; if (!k) return; settings[k] = parseFloat(e.target.value); saveSettings(); sound.apply(); if (k === 'ctrlSize' || k === 'ctrlAlpha') toast('Berlaku saat pertandingan berikutnya'); });
+ui.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.k; if (!k) return; settings[k] = parseFloat(e.target.value); saveSettings(); sound.apply(); if (k === 'ctrlSize' || k === 'ctrlAlpha' || k === 'ctrlEdge') toast('Berlaku saat pertandingan berikutnya'); });
 Object.defineProperty(window, '__KR', { value: { get S() { return S; }, startMatch, ROSTER, showSelect, showMenu, begin, togglePause, portraits, launch, get arena() { return arena; }, get gfx() { return gfx; } } });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (S && !S.demo && !S.paused && screen === 'game') togglePause(); if (sound.ctx) sound.ctx.suspend(); } else if (sound.ctx) sound.ctx.resume(); });
 window.__KRback = () => {   // tombol Back Android: true = ditangani

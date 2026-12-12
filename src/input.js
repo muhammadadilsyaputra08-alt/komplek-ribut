@@ -32,7 +32,7 @@ export function buildTouch(root, input, opt) {
   const mkPad = (side) => {
     const st = input.touch[side], el = document.createElement('div'); el.className = 'pad pad' + side + (two ? ' compact' : '');
     const flip = settings.lefty !== (side === 1 && two ? false : false);
-    el.style.setProperty('--cs', settings.ctrlSize); el.style.setProperty('--ca', settings.ctrlAlpha);
+    el.style.setProperty('--cs', settings.ctrlSize); el.style.setProperty('--ca', settings.ctrlAlpha); el.style.setProperty('--edge', (two ? Math.min(24, settings.ctrlEdge) : settings.ctrlEdge) + 'px');
     const stickSide = (two ? (side === 0 ? 'left' : 'right') : (settings.lefty ? 'right' : 'left'));
     el.innerHTML = `<div class="stick ${stickSide}"><div class="base"></div><div class="knob"></div></div><div class="btns ${stickSide === 'left' ? 'right' : 'left'}"></div>`;
     const stick = el.querySelector('.stick'), knob = el.querySelector('.knob'), btns = el.querySelector('.btns');

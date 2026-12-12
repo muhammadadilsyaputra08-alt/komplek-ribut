@@ -174,8 +174,18 @@ export class Gfx {
     let ox = 0; if (f.state === 'block' && f.anim.shake) ox = Math.sin(M.tick * 2) * 3 * f.anim.shake;
     this.blitActor(f.side, actor, f.anim, f.face, f.x, f.y, sz, dt, tint, (f.state === 'getup' && Math.floor(f.stf / 3) % 2) ? .6 : 1, ox);
     if (f.fxF > 0) this.drawOpening(f);
+    this.drawBadges(f, pg, s, sz);
     if (f.st.rage && M.tick % 4 === 0) this.parts.push(new Part({ x: p.x + (Math.random() - .5) * s * .6, y: p.y - s * .2, vy: -120, life: 20, size: 12, color: '#ff7043', type: 'dot', a: .8 }));
     if (f.st.mode === 'tanggal_tua' && M.tick % 6 === 0) this.parts.push(new Part({ x: p.x + (Math.random() - .5) * s * .6, y: p.y - s * 1.2, vy: -60, life: 20, size: 10, color: '#ffe082', type: 'star' }));
+  }
+  /* lencana status di atas kepala (BISU, SILAU, DITANDAI, ...) */
+  drawBadges(f, pg, s, sz) {
+    const L = []; if (f.silence > 0) L.push(['BISU', '#ab47bc', f.silence]); if (f.noGuard > 0) L.push(['GUARD RUSAK', '#e53935', f.noGuard]); if (f.blind > 0) L.push(['SILAU', '#f9a825', f.blind]); if (f.marked > 0) L.push(['DITANDAI', '#ef6c00', f.marked]);
+    if (f.confuse > 0) L.push(['BINGUNG', '#d81b60', f.confuse]); if (f.wet > 0) L.push(['BASAH', '#0288d1', f.wet]); if (f.noJump > 0) L.push(['KAKI BERAT', '#689f38', f.noJump]); if (f.debuff > 0) L.push(['CIUT', '#5e35b1', f.debuff]);
+    if (!L.length) return; const x = this.x, fs = Math.max(9, Math.min(15, s * .12)); x.save(); x.font = `800 ${fs}px system-ui,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    let y = pg.y - f.y * s - (1.78 * sz) * s - fs * 1.2;
+    for (const [t, col, fr] of L.slice(0, 3)) { const w = x.measureText(t).width + fs * 1.1, h = fs * 1.5; x.globalAlpha = fr < 40 && Math.floor(fr / 4) % 2 ? .45 : 1; x.fillStyle = col; x.strokeStyle = '#0d0b0b'; x.lineWidth = 3; x.beginPath(); x.roundRect(pg.x - w / 2, y - h / 2, w, h, h / 2); x.fill(); x.stroke(); x.fillStyle = '#fff'; x.fillText(t, pg.x, y + 1); y -= h + 3; }
+    x.restore();
   }
   /* Emak datang membantu Bocil (ultimate) — aktor UCS NPC */
   drawAssist(M, f, dt) {
@@ -198,7 +208,7 @@ export class Gfx {
     for (const z of M.zones) {
       const a = A.project(z.x, 0, 0), s = A.ppm(z.x), w = z.w * s, fade = Math.min(1, z.life / 20, z.age / 8), sp = SPR[z.sprite];
       x.save(); x.globalAlpha = fade * .92;
-      if (z.sprite === 'kelereng') { const F = this.fx.kelereng; if (F) { const kk = Math.min(1, z.age / 10); x.globalAlpha = Math.min(1, z.life / 25) ; for (let i = 0; i < 16; i++) { const u = ((i * 7919) % 97) / 97, v = ((i * 104729) % 89) / 89, ms = s * (.13 + (i % 3) * .02); this.drawStrip(x, 'kelereng', i % 6, a.x + (u - .5) * w * kk, a.y - s * .02 + v * s * .12, ms * 2, false, .5, .6); } } }
+      if (z.sprite === 'kelereng') { const F = this.fx.kelereng; if (F) { const kk = Math.min(1, z.age / 10); x.globalAlpha = Math.min(1, z.life / 25) ; for (let i = 0; i < Math.max(2, Math.min(16, (z.left == null ? 8 : z.left) * 2)); i++) { const u = ((i * 7919) % 97) / 97, v = ((i * 104729) % 89) / 89, ms = s * (.13 + (i % 3) * .02); this.drawStrip(x, 'kelereng', i % 6, a.x + (u - .5) * w * kk, a.y - s * .02 + v * s * .12, ms * 2, false, .5, .6); } } }
       else if (z.sprite === 'jam') { x.drawImage(sp, a.x - w / 2, a.y - s * .35, w, s * .5); x.globalAlpha = fade * .25; x.fillStyle = '#ffeb3b'; x.beginPath(); x.ellipse(a.x, a.y, w / 2, s * .13, 0, 0, 7); x.fill(); }
       else if (z.sprite === 'oli') x.drawImage(sp, a.x - w / 2, a.y - s * .1, w, s * .25);
       else if (z.sprite === 'utang') x.drawImage(sp, a.x - s * .4, a.y - s * .3, s * .8, s * .46);

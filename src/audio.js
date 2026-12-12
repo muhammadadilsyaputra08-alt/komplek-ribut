@@ -1,6 +1,6 @@
 /* KOMPLEK RIBUT — audio: SFX/voice/musik hasil sintesis (assets/audio/*.ogg) + opsional TTS + haptik. */
 const NAMES = ['hit_l','hit_m','hit_h','whoosh_l','whoosh_h','block','perfect','armor','clang','counter','grab','throw','throw_hit','thud','land','jump','deny','dash','slash','tongue','switch','powerup','rage','taunt','teleport','energy','beam','whistle','scream','spray','splash','slip','trap','cough','wind','engine','zone','barrier','break','stamp','boom','ult_cut','ult_grab','ko','ui_move','ui_ok','ui_back','ui_start','ui_select','bell','count','win','lose','v_atk','v_hit','v_ko','v_ult','v_win','v_guard','v_intro','marbles','splat','sling','chicken','motor','money','gossip','whip','belly','broom','v_laugh','bgm_battle','bgm_menu'];
-export const settings = Object.assign({ music: .6, sfx: .9, voice: .9, tts: false, haptic: true, quality: 1, ctrlSize: 1, ctrlAlpha: .75, lefty: false, boxes: false, fps: false, shake: true, diff: 2 }, (() => { try { return JSON.parse(localStorage.getItem('kr_settings') || '{}'); } catch (e) { return {}; } })());
+export const settings = Object.assign({ music: .6, sfx: .9, voice: .9, tts: false, haptic: true, quality: 1, ctrlSize: 1, ctrlAlpha: .8, ctrlEdge: 44, lefty: false, boxes: false, fps: false, shake: true, diff: 2 }, (() => { try { return JSON.parse(localStorage.getItem('kr_settings') || '{}'); } catch (e) { return {}; } })());
 export const saveSettings = () => { try { localStorage.setItem('kr_settings', JSON.stringify(settings)); } catch (e) {} };
 
 class Sound {
